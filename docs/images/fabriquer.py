@@ -37,6 +37,19 @@ ECRANS = {
     'ampli': ('settings', "setEnter('audio');"),
     'systeme': ('settings', "setEnter('sys');"),
 }
+# page Paramètres : (rubrique, geste une fois la page chargée)
+A_PARTIR = "for (const s of document.querySelectorAll('.page:not([hidden]) section')) { if (s.querySelector('h2').textContent === '%s') break; s.hidden = true; }"
+PARAM = {
+    'parametres': ('', ''),
+    'param-reseau': ('reseau', ''),
+    'param-musique': ('musique', ''),
+    'param-afficheur': ('commandes', ''),
+    'param-touches': ('commandes', "document.querySelector('#p-commandes details').open = true; " + A_PARTIR % 'Télécommande'),
+    'param-appareils': ('appareils', ''),
+    'param-systeme': ('systeme', ''),
+    'param-acces': ('systeme', A_PARTIR % 'Date et heure'),
+    'param-marche': ('box', ''),
+}
 # bannière : les écrans, de gauche à droite
 BANNIERE = ['albums', 'sorties', 'lecture', 'radios', 'ampli']
 
@@ -97,6 +110,27 @@ window.fetch = async (u, o = {}) => {
 };
 '''
 
+FAUX_PARAM = r'''
+sessionStorage.setItem('lsb-admin', 'exemple');
+const js = o => new Response(JSON.stringify(o)), NOW = Date.UTC(2026, 11, 30, 19, 15) / 1000;
+const TOUCHES = Object.fromEntries(['ok', 'up', 'down', 'left', 'right', 'volup', 'voldown', 'mute', 'home', ...'1234567890'].map(k => ['key_' + k, k]));
+const SYSTEME = { now: NOW, offset: 60, synced: true, timezone: 'Europe/Paris', failed: [], ssh: { mode: 'keys', keys: [{ id: 'SHA256:exempleexempleexemple', name: 'mon-pc' }] },
+  update: { running: false, ok: true, what: 'check', checked: NOW - 600, lms: {}, packages: [
+    { name: 'openssl', from: '3.5.1-1', to: '3.5.1-1+deb13u1' }, { name: 'curl', from: '8.14.1-2', to: '8.14.1-2+deb13u1' },
+    { name: 'tzdata', from: '2026a-0', to: '2026c-0' }] } };
+const REP = {
+  '/settings': { display: { day: 5, night: 1, from: 22, to: 7 }, remote: { vol_step: 2, key_menu: 'none', key_back: 'none', key_mouse: 'none', key_delete: 'stop', ...TOUCHES },
+    bluetooth: { enabled: true, name: 'LOSSLESS BOX' } },
+  '/audio': { amp_on: true, level: -34, vol_max: -20, standby_min: 15, wake: true },
+  '/bt': { pairing: 0, devices: [{ mac: 'a', name: 'Mon téléphone', connected: true, playing: true }, { mac: 'b', name: 'Tablette du salon', connected: false }] },
+  '/clients': { clients: [{ id: 1, name: 'Mon téléphone', added: NOW - 9 * 86400 }, { id: 2, name: 'Home Assistant', added: NOW - 5 * 86400 }], request: null },
+  '/system': { temp: 51, uptime: 12 * 86400 + 5 * 3600, disk_free: 9216, wifi: -52, lms: '9.1.1', os: 'Debian 13', kernel: '6.18.71-LSB-1.4' },
+  '/config': { name: 'LSB', job: {}, nas: { share: '//192.168.1.20/musique', user: 'lecture', password: true, mounted: true },
+    wlan0: { enabled: true, connected: true, ssid: 'Maison', mhz: 5500, band: '', known: ['Maison', 'Atelier'], address: '192.168.1.50', prefix: 24, method: 'auto', gateway: '192.168.1.1', dns: '192.168.1.1' },
+    eth0: { connected: false, address: '', prefix: 24, method: 'auto', gateway: '', dns: '' } } };
+window.fetch = async (u, o = {}) => js(u === '/config' && o.body ? SYSTEME : REP[u] || {});
+'''
+
 CSS = '''@font-face { font-family: M; src: url(/fonts/Montserrat-Medium.ttf); } @font-face { font-family: M; font-weight: 700; src: url(/fonts/Montserrat-SemiBold.ttf); }
 * { box-sizing: border-box; } body { margin: 0; width: 1600px; height: 860px; overflow: hidden; font-family: M; color: #fff; text-align: center;
 background: radial-gradient(900px 520px at 50% 62%, #1d5c94 0, transparent 70%), linear-gradient(160deg, #0a0e12, #131c26 60%, #0a0e12); }
@@ -112,13 +146,15 @@ def page(nom):
                          for n, (x, y, w, r, z) in zip(BANNIERE, PLACES))
         return (f'<!DOCTYPE html><html lang="fr"><meta charset="utf-8"><style>{CSS}</style><h1>LOSSLESS SOUND BOX</h1>'
                 f'<p>Votre musique, intacte jusqu&rsquo;à l&rsquo;ampli</p>{images}</html>')
-    depart, geste = ECRANS[nom]
-    t = (WEB / 'index.html').read_text(encoding='utf-8')
+    param = nom in PARAM
+    depart, geste = (PARAM if param else ECRANS)[nom]
+    base = 'parametres' if param else 'app'
+    t = (WEB / ('parametres.html' if param else 'index.html')).read_text(encoding='utf-8')
     css = re.sub(r'url\(["\']?/?(fonts/[^)"\']+)["\']?\)', lambda m: 'url(data:font/ttf;base64,' + base64.b64encode((WEB / m[1]).read_bytes()).decode() + ')',
-                 (WEB / 'app.css').read_text(encoding='utf-8'))
+                 (WEB / f'{base}.css').read_text(encoding='utf-8'))
     assert 'base64' in css
-    t = t.replace('<link rel="stylesheet" href="app.css">', f'<style>{css}</style>')     # polices prêtes dès le départ
-    return t.replace('<script src="app.js"></script>', f"<script>location.hash = '{depart}';{FAUX}</script><script src=\"app.js\"></script>"
+    t = t.replace(f'<link rel="stylesheet" href="{base}.css">', f'<style>{css}</style>')     # polices prêtes dès le départ
+    return t.replace(f'<script src="{base}.js"></script>', f"<script>location.hash = '{depart}';{FAUX_PARAM if param else FAUX}</script><script src=\"{base}.js\"></script>"
                      f'<script>setTimeout(() => {{ {geste} }}, 900);</script>')
 
 
@@ -128,7 +164,7 @@ class Serveur(http.server.SimpleHTTPRequestHandler):
 
     def do_GET(self):
         nom = self.path.split('?')[0].strip('/')
-        if nom in ECRANS or nom == 'banniere':
+        if nom in ECRANS or nom in PARAM or nom == 'banniere':
             corps, genre = page(nom).encode(), 'text/html; charset=utf-8'
         elif nom.endswith('.png') and (ICI / pathlib.Path(nom).name).exists():
             corps, genre = (ICI / pathlib.Path(nom).name).read_bytes(), 'image/png'
@@ -142,10 +178,13 @@ class Serveur(http.server.SimpleHTTPRequestHandler):
 
 
 def capture(port, nom, taille='720,1280'):
+    zoom = '1'
+    if nom in PARAM:                                    # même format que les autres : 720 x 1280
+        taille, zoom = '540,960', '1.33334'
     f = ICI / f'{nom}.png'
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as profil:
         subprocess.run([CHROME, '--headless=new', '--disable-gpu', '--hide-scrollbars', f'--user-data-dir={profil}', '--virtual-time-budget=4000',
-                        f'--window-size={taille}', f'--screenshot={f}', f'http://127.0.0.1:{port}/{nom}'],
+                        f'--window-size={taille}', f'--force-device-scale-factor={zoom}', f'--screenshot={f}', f'http://127.0.0.1:{port}/{nom}'],
                        check=True, timeout=60, stderr=subprocess.DEVNULL)
     Image.open(f).convert('RGB').save(f, optimize=True)
 
@@ -154,7 +193,7 @@ if __name__ == '__main__':
     s = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Serveur, directory=WEB))
     threading.Thread(target=s.serve_forever, daemon=True).start()
     with ThreadPoolExecutor(4) as p:
-        list(p.map(functools.partial(capture, s.server_port), ECRANS))
+        list(p.map(functools.partial(capture, s.server_port), [*ECRANS, *PARAM]))
     capture(s.server_port, 'banniere', '1600,860')
     s.shutdown()
     print('captures faites')

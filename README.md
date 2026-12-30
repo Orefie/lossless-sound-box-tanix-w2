@@ -27,7 +27,23 @@ La page web de la box, à ouvrir sur le téléphone et à installer comme une ap
 |:---:|:---:|:---:|
 | <img src="docs/images/radios.png" width="260" alt="Radios"> | <img src="docs/images/favoris.png" width="260" alt="Favoris"> | <img src="docs/images/ampli.png" width="260" alt="Volume et veille de l'ampli"> |
 
-*Vraie page de la box, remplie avec des données d'exemple : artistes, pochettes et radios inventés. Nous avons aussi un écran tactile de façade avec la même interface ; son programme n'est pas dans ce dépôt.*
+### Les Paramètres
+
+Tout se règle depuis le téléphone, derrière un mot de passe : réseau, musique, ampli, afficheur, télécommande, mises à jour et sauvegarde.
+
+| Accueil | Réseau | NAS et ampli |
+|:---:|:---:|:---:|
+| <img src="docs/images/parametres.png" width="260" alt="Accueil"> | <img src="docs/images/param-reseau.png" width="260" alt="Réseau"> | <img src="docs/images/param-musique.png" width="260" alt="NAS et ampli"> |
+
+| Afficheur | Touches de la télécommande | Bluetooth et téléphones |
+|:---:|:---:|:---:|
+| <img src="docs/images/param-afficheur.png" width="260" alt="Afficheur"> | <img src="docs/images/param-touches.png" width="260" alt="Touches de la télécommande"> | <img src="docs/images/param-appareils.png" width="260" alt="Bluetooth et téléphones"> |
+
+| État et mises à jour | Heure et accès SSH | Marche et sauvegarde |
+|:---:|:---:|:---:|
+| <img src="docs/images/param-systeme.png" width="260" alt="État et mises à jour"> | <img src="docs/images/param-acces.png" width="260" alt="Heure et accès SSH"> | <img src="docs/images/param-marche.png" width="260" alt="Marche et sauvegarde"> |
+
+*Vraies pages de la box, remplies avec des données d'exemple : artistes, pochettes, radios, réseau et appareils inventés. Nous avons aussi un écran tactile de façade avec la même interface ; son programme n'est pas dans ce dépôt.*
 
 ## Lyrion Music Server, le cœur de la box
 
