@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Orefie
+[Unit]
+Description=LOSSLESS SOUND BOX — la clé : réseau, page d'installation, et aucun service de la box
+Requires=basic.target
+Wants=NetworkManager.service ssh.service systemd-user-sessions.service lsb-installeur.service
+After=basic.target
+Conflicts=rescue.service rescue.target
+AllowIsolate=yes

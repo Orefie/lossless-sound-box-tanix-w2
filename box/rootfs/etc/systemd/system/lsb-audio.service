@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Orefie
+[Unit]
+Description=LOSSLESS SOUND BOX — routage audio (jack, HDMI, optique)
+After=sound.target
+Before=squeezelite@hdmi.service squeezelite@optique.service squeezelite@jack.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh /usr/local/sbin/lsb-audio.sh
+
+[Install]
+WantedBy=multi-user.target

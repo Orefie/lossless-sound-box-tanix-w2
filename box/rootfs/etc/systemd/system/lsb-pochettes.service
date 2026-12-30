@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Orefie
+[Unit]
+Description=LOSSLESS SOUND BOX — pochettes d'avance (après une analyse de la musique)
+After=lyrionmusicserver.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /usr/local/lib/lsb/lsb-pochettes.py
+Nice=19

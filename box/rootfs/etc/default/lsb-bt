@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Orefie
+# LOSSLESS SOUND BOX — Bluetooth (service lsb-bt). Relancer après modification :
+#   systemctl restart lsb-bt
+
+# Nom affiché sur le téléphone / l'Echo
+BT_NAME="LOSSLESS BOX"
+# Durée (s) de la fenêtre d'appairage ouverte par lsb-bt-pair
+BT_PAIR_SECS=180

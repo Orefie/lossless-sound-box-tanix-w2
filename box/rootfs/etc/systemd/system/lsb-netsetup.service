@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Orefie
+[Unit]
+Description=LOSSLESS SOUND BOX — configuration Wi-Fi (point d'accès LSB-Setup si aucun réseau)
+After=NetworkManager.service
+Wants=NetworkManager.service
+
+[Service]
+EnvironmentFile=-/etc/default/lsb-netsetup
+ExecStart=/usr/bin/python3 /usr/local/lib/lsb/lsb-netsetup.py
+ExecStopPost=-/usr/bin/nmcli con delete lsb-setup
+ExecStopPost=-/bin/rm -f /run/lsb/ap.json
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

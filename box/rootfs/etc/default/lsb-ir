@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Orefie
+# LOSSLESS SOUND BOX — télécommande infrarouge (service lsb-ir).
+# Relancer après modification : systemctl restart lsb-ir
+
+# Sorties pilotables, dans l'ordre de la touche Accueil (noms de /etc/squeezelite)
+# (usb est sautée tant qu'aucun DAC USB n'est branché)
+IR_OUTPUTS=hdmi,optique,jack,usb
+# Pas du volume par appui (%) ; touche maintenue = répétition
+IR_VOL_STEP=2
+# Adresse logique CEC de l'ampli (touche Muet)
+CEC_AMP_LA=5

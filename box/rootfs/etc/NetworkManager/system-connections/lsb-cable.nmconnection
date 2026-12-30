@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Orefie
+# LOSSLESS SOUND BOX — câble : adresse donnée par le routeur, IPv4 seulement
+[connection]
+id=cable
+type=ethernet
+
+[ipv4]
+method=auto
+
+[ipv6]
+method=disabled

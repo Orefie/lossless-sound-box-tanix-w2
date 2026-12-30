@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Orefie
+# LOSSLESS SOUND BOX — HDMI-CEC (service lsb-cec). Relancer après modification :
+#   systemctl restart lsb-cec
+
+# Adresse physique de secours, si l'EDID de l'ampli est illisible au démarrage.
+# Sinon lsb-cec la lit tout seul (HDMI1 -> 1.0.0.0, HDMI2 -> 2.0.0.0, etc.).
+# Avec une adresse fausse, l'ampli accepte les messages mais ne change pas d'entrée.
+CEC_PHYS_ADDR=2.0.0.0
+CEC_OSD_NAME="LOSSLESS BOX"
+# Lecteur LMS qui allume l'ampli (LSB HDMI)
+CEC_PLAYER=02:4c:53:42:00:01
+# Adresse logique de l'ampli (5 = système audio)
+CEC_AMP_LA=5
+# Allumer l'ampli sur l'entrée de la box quand la lecture démarre (1/0)
+CEC_WAKE=1
+# Veille de l'ampli après N minutes sans lecture (0 = jamais). Seulement si la
+# box l'avait allumé et qu'aucune autre source n'a pris la main depuis.
+CEC_STANDBY_MIN=15
+# Touches de télécommande CEC -> LMS (1/0)
+CEC_KEYS=1
+# Volume : le curseur LMS de ces lecteurs pilote le volume de l'ampli
+# (sortie numérique toujours à 100 %, bit-perfect). 1/0
+CEC_VOLUME=1
+# (LSB HDMI seul : le CEC ne passe que par le câble HDMI)
+CEC_VOL_PLAYERS=02:4c:53:42:00:01
+# Plage du curseur LMS : 0 % = CEC_VOL_MIN, 100 % = CEC_VOL_MAX (plafond de
+# sécurité). Denon : niveau CEC = dB + 80 -> 20 = -60 dB, 60 = -20 dB
+# (écoute forte vers -30 dB = 50 = curseur 75 %). Une plage étroite = moins de
+# crans à parcourir (le CEC du Denon ne va pas plus vite que ~6 crans/s).
+CEC_VOL_MIN=20
+CEC_VOL_MAX=60

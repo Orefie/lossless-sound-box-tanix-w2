@@ -1,0 +1,23 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Orefie <orefie@users.noreply.github.com>
+Date: Wed, 30 Dec 2026 11:26:38 +0100
+Subject: [PATCH] arm64: rsi: stay quiet when the firmware answers an unknown
+ error
+
+---
+ arch/arm64/kernel/rsi.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/arch/arm64/kernel/rsi.c b/arch/arm64/kernel/rsi.c
+index 9e846ce..95342fa 100644
+--- a/arch/arm64/kernel/rsi.c
++++ b/arch/arm64/kernel/rsi.c
+@@ -41,7 +41,7 @@ static bool rsi_version_matches(void)
+ 						&ver_lower,
+ 						&ver_higher);
+ 
+-	if (ret == SMCCC_RET_NOT_SUPPORTED)
++	if (ret != RSI_SUCCESS && ret != RSI_ERROR_INPUT)
+ 		return false;
+ 
+ 	if (ret != RSI_SUCCESS) {

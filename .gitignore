@@ -1,0 +1,17 @@
+# Images et archives du noyau : trop lourdes, empreintes dans VERSIONS.md et box/veille/archive.sha256
+/images/
+*.img
+*.img.xz
+/box/veille/*.tar.xz
+
+# Micrologiciels fermés d'Amlogic : jamais dans l'historique tant que le droit de les redistribuer n'est pas établi
+/micrologiciels/*.bin
+/box/installeur/amlogic/
+
+# Ce qui ne doit jamais sortir : propre au PC de fabrication
+/box/installeur/perso.txt
+*_ed25519*
+*.pem
+*.key
+*.cred
+__pycache__/

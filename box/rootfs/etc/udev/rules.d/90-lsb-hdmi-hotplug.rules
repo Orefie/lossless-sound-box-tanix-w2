@@ -1,0 +1,6 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Orefie
+# LOSSLESS SOUND BOX — branchement/débranchement HDMI (ampli éteint, en veille,
+# câble retiré) : Squeezelite reste bloqué sur la sortie HDMI et disparaît de
+# LMS. On délègue à un service qui le redémarre si l'état a vraiment changé.
+ACTION=="change", SUBSYSTEM=="drm", ENV{HOTPLUG}=="1", RUN+="/bin/systemctl --no-block restart lsb-hdmi-hotplug.service"

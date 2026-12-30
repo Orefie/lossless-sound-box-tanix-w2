@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Orefie
+[Unit]
+Description=LOSSLESS SOUND BOX — témoin Wi-Fi (relevé sur l'eMMC si le routeur ne répond plus)
+After=w1-wireless.service NetworkManager.service
+
+[Service]
+ExecStart=/bin/bash /usr/local/lib/lsb/lsb-temoin-wifi.sh
+Restart=always
+RestartSec=10
+Nice=-5
+
+[Install]
+WantedBy=multi-user.target

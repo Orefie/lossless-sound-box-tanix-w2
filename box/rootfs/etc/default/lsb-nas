@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Orefie
+# LOSSLESS SOUND BOX — partage de musique du NAS (SMB), monté en lecture seule
+# sur /media/nas/musique et ajouté à la bibliothèque LMS. Relancer install.sh
+# après modification.
+#
+# Les identifiants ne sont PAS ici : fichier root seul (chmod 600), hors dépôt,
+#   /etc/lsb/smb-musique.cred  contenant  username=...  et  password=...
+# Sans ce fichier, le montage NAS n'est pas installé.
+
+# Partage (adresse IP plutôt que le nom NetBIOS, que Linux ne résout pas seul)
+# Exemple : NAS_SHARE=//192.168.1.20/musique (ou depuis la page Paramètres)
+NAS_SHARE=
+# 2.0 pour un ancien NAS
+NAS_VERS=3.0
+NAS_CRED=/etc/lsb/smb-musique.cred

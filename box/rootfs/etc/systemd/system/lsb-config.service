@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Orefie
+[Unit]
+Description=LOSSLESS SOUND BOX — réglages système de la page Paramètres (réseau, nom, NAS)
+After=dbus.service NetworkManager.service
+Before=lsb-api.service
+
+[Service]
+ExecStart=/usr/bin/python3 /usr/local/lib/lsb/lsb-config.py
+RuntimeDirectory=lsb-config
+RuntimeDirectoryMode=0700
+StateDirectory=lsb-config
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

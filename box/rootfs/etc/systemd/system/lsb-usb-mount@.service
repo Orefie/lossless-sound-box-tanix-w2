@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Orefie
+[Unit]
+Description=LOSSLESS SOUND BOX — montage USB /dev/%i (lecture seule)
+BindsTo=dev-%i.device
+After=dev-%i.device lyrionmusicserver.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh /usr/local/sbin/lsb-usb-mount.sh add %i
+ExecStop=/bin/sh /usr/local/sbin/lsb-usb-mount.sh remove %i

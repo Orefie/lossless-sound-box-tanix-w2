@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Orefie
+[Unit]
+Description=LOSSLESS SOUND BOX — bouton du jack (5 s : LSB-Setup, 15 s : mot de passe de départ)
+After=lsb-netsetup.service
+
+[Service]
+ExecStart=/usr/bin/python3 /usr/local/lib/lsb/lsb-bouton.py
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

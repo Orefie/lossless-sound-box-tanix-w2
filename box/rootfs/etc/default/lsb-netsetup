@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Orefie
+# LOSSLESS SOUND BOX — configuration Wi-Fi de première utilisation (lsb-netsetup)
+# Nom du point d'accès de configuration
+LSB_AP_SSID=LSB-Setup
+# Délai sans réseau avant d'ouvrir le point d'accès : au démarrage / après une perte
+LSB_NET_BOOT_GRACE=45
+LSB_NET_LOST_GRACE=300

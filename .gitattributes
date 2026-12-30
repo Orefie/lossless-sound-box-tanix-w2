@@ -1,0 +1,7 @@
+* text=auto eol=lf
+*.patch -text
+*.png binary
+*.ttf binary
+*.bin binary
+box/installeur/ampart/ampart binary
+box/installeur/demarrage/s905_autoscript binary

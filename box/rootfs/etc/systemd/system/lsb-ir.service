@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Orefie
+[Unit]
+Description=LOSSLESS SOUND BOX — télécommande infrarouge (Tanix, NEC) -> LMS
+After=lyrionmusicserver.service
+
+[Service]
+EnvironmentFile=-/etc/default/lsb-ir
+ExecStart=/usr/bin/python3 /usr/local/lib/lsb/lsb-ir.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

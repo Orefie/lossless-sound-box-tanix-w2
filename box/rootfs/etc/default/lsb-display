@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Orefie
+# LOSSLESS SOUND BOX — réglages de l'afficheur de façade
+# Luminosité de 1 (faible) à 8 (maximum)
+LSB_BRIGHT_DAY=8
+LSB_BRIGHT_NIGHT=2
+# Plage horaire « nuit » (heure de début - heure de fin)
+LSB_NIGHT=23-7

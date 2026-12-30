@@ -1,0 +1,9 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Orefie
+# LOSSLESS SOUND BOX — EDID dans l'initramfs : l'écran est allumé avant le montage du disque
+[ "${1:-}" != prereqs ] || exit 0
+. /usr/share/initramfs-tools/hook-functions
+for f in /lib/firmware/edid/*.bin; do
+    [ ! -f "$f" ] || copy_file firmware "$f"
+done

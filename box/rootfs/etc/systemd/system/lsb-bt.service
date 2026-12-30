@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Orefie
+[Unit]
+Description=LOSSLESS SOUND BOX — Bluetooth (appairage, bascule avec LMS)
+After=bluetooth.service bluealsa.service lyrionmusicserver.service
+Requires=bluetooth.service
+PartOf=bluetooth.service
+
+[Service]
+EnvironmentFile=-/etc/default/lsb-bt
+RuntimeDirectory=lsb-bt
+ExecStart=/usr/bin/python3 /usr/local/lib/lsb/lsb-bt.py
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=bluetooth.target

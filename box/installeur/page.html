@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<!-- Copyright (C) 2026 Orefie -->
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101418">
+<title>LOSSLESS SOUND BOX — installation</title>
+<style>
+  :root { --bg: #101418; --panel: #1E252C; --text: #F2F2F2; --dim: #9AA3AD; --accent: #3FA7F5; --key: #3A434C; --ok: #5FD38A; --ko: #FF6B6B; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--text); font: 18px/1.45 system-ui, sans-serif; display: flex; justify-content: center; }
+  main { width: 100%; max-width: 480px; padding: 24px 16px; }
+  header { font-size: 20px; letter-spacing: .08em; text-align: center; margin: 8px 0 24px; }
+  footer { text-align: center; color: var(--dim); font-size: 14px; }
+  h1 { font-size: 24px; margin: 0 0 6px; }
+  p { margin: 0 0 16px; color: var(--dim); }
+  section { background: var(--panel); border-radius: 12px; padding: 20px; }
+  button, input { width: 100%; min-height: 56px; border-radius: 12px; border: 2px solid transparent; font: inherit; color: var(--text); background: var(--key); padding: 10px 16px; margin-top: 12px; }
+  button.go { background: var(--accent); color: #06131F; font-weight: 600; }
+  button:disabled { background: var(--key); color: var(--dim); }
+  button.opt { text-align: left; }
+  button.opt.on { border-color: var(--accent); background: #17364F; }
+  button small { display: block; color: var(--dim); font-size: 15px; }
+  input { background: var(--bg); border-color: var(--key); }
+  #code { font-size: 34px; letter-spacing: .4em; text-align: center; }
+  .bar { height: 14px; border-radius: 7px; background: var(--key); overflow: hidden; margin: 4px 0 16px; }
+  .bar i { display: block; height: 100%; background: var(--accent); }
+  .warn { background: #4A1F22; border-radius: 12px; padding: 14px 16px; margin-top: 16px; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .row { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--key); }
+  .row span:first-child { color: var(--dim); }
+  .ok { color: var(--ok); } .ko, #err { color: var(--ko); }
+  #err { min-height: 26px; margin: 14px 4px; }
+</style>
+</head>
+<body>
+<main>
+  <header>LOSSLESS SOUND BOX</header>
+  <section id="vue"></section>
+  <div id="err" role="alert"></div>
+  <footer>LOSSLESS SOUND BOX, par Orefie</footer>
+</main>
+<script>
+'use strict';
+const vue = document.getElementById('vue'), err = document.getElementById('err');
+const choix = { role: '', nom: '', lsb: '', sortie: 'HDMI', volume: '', mdp: '' };
+const NOMS = { serveur: 'LSB', lecteur: 'LSB2', systeme: 'W2' };
+const ROLES = { serveur: 'Serveur', lecteur: 'Lecteur', systeme: 'Système seul' };
+let lsbNom = '', tour = 0;
+
+/* élément : balise, attributs, contenu (texte brut, jamais du HTML venu du réseau) */
+function el(tag, attrs = {}, ...enfants) {
+  const e = Object.assign(document.createElement(tag), attrs);
+  e.append(...enfants);
+  return e;
+}
+const ligne = (a, b, c = '') => el('div', { className: 'row' }, el('span', {}, a), el('span', { className: c }, b));
+const bouton = (texte, onclick, className = 'go') => el('button', { type: 'button', onclick, className }, texte);
+function montrer(titre, texte, ...reste) {
+  tour++;
+  err.textContent = '';
+  vue.replaceChildren(el('h1', {}, titre), el('p', {}, texte), ...reste);
+}
+
+async function api(chemin, corps) {
+  let r;
+  try {
+    r = await fetch(chemin, corps && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps) });
+  } catch (e) {
+    throw Error('La box ne répond pas. Vérifie qu\'elle est allumée et que le téléphone est sur le même réseau.');
+  }
+  const d = await r.json();
+  if (r.status === 401) { ecranCode(); throw Error('Tape le code affiché sur la box.'); }
+  if (!r.ok) throw Error(d.erreur);
+  return d;
+}
+/* lance une action ; en cas d'échec, dit pourquoi */
+async function faire(f) {
+  err.textContent = '';
+  try { await f(); } catch (e) { err.textContent = e.message; }
+}
+
+function ecranCode() {
+  const code = el('input', { id: 'code', inputMode: 'numeric', maxLength: 4, autocomplete: 'off', ariaLabel: 'Code à 4 chiffres' });
+  code.oninput = () => {
+    if (/^\d{4}$/.test(code.value)) faire(async () => {
+      try { await api('/code', { code: code.value }); } catch (e) { code.value = ''; throw e; }
+      await ecranControle();
+    });
+  };
+  montrer('Le code de la box', 'Il défile en façade, juste après « CodE ». Il est aussi écrit à la télé.', code);
+  code.focus();
+}
+
+async function ecranControle() {
+  const a = await api('/avance');
+  if (a.etat !== 'aucune') return ecranAvance();
+  const d = await api('/etat');
+  Object.assign(choix, d.choix);
+  const bon = d.controle.every(c => c[2]);
+  montrer(bon ? 'Box reconnue' : 'Box non compatible',
+    bon ? 'Rien n\'est encore modifié.' : 'L\'installation s\'arrête ici. Rien n\'a été modifié.',
+    ...d.controle.map(([a, b, c]) => ligne(a, b + (c ? ' ✓' : ' ✕'), c ? 'ok' : 'ko')),
+    bon ? bouton('Commencer', ecranRole) : bouton('Contrôler encore', () => faire(ecranControle)));
+}
+
+function ecranRole() {
+  const role = (r, titre, texte) => {
+    const b = bouton(titre, () => {
+      if (choix.role !== r) { choix.role = r; choix.nom = NOMS[r]; }
+      ecranNom();
+    }, 'opt' + (r === choix.role ? ' on' : ''));
+    b.append(el('small', {}, texte));
+    return b;
+  };
+  montrer('Que fera cette box ?', 'Serveur ou lecteur : elle joue la musique sur ses propres sorties.',
+    role('serveur', 'Serveur', 'Elle a sa propre bibliothèque, sur un NAS ou une clé USB. Pour une première LSB.'),
+    role('lecteur', 'Lecteur', 'Elle joue la musique d\'une autre LSB de la maison.'),
+    role('systeme', 'Système seul', 'Un Linux Debian nu, à régler en SSH. Ni musique, ni page web, ni façade.'));
+}
+
+function ecranNom() {
+  const nom = el('input', { value: choix.nom, maxLength: 15, autocomplete: 'off', ariaLabel: 'Nom de la box' });
+  montrer('Nom de la box', choix.role === 'systeme' ? 'Son nom sur le réseau.' : `Ses sorties s'appelleront par exemple « ${choix.nom} HDMI ».`, nom,
+    bouton('Suivant', () => { choix.nom = nom.value.trim(); ({ serveur: ecranSortie, lecteur: ecranLsb, systeme: ecranMdp })[choix.role](); }),
+    bouton('Retour', ecranRole, ''));
+}
+
+function ecranLsb() {
+  montrer('Quelle LSB suivre ?', 'Recherche sur le réseau…');
+  const moi = tour;
+  faire(async () => {
+    const { lsb } = await api('/lsb');
+    if (moi !== tour) return;
+    montrer('Quelle LSB suivre ?', lsb.length ? 'Cette box jouera sa musique.' : 'Aucune LSB trouvée. Réveille celle du salon, puis cherche encore.',
+      ...lsb.map(l => {
+        const b = bouton(l.nom, () => { choix.lsb = l.ip; lsbNom = l.nom; ecranSortie(); }, 'opt' + (l.ip === choix.lsb ? ' on' : ''));
+        b.append(el('small', {}, l.morceaux === null ? `${l.ip} · ne répond pas` : `${l.ip} · ${l.morceaux.toLocaleString('fr')} morceaux`));
+        return b;
+      }),
+      bouton('Chercher encore', ecranLsb, ''), bouton('Retour', ecranNom, ''));
+  });
+}
+
+function ecranMdp() {
+  const champ = nom => el('input', { type: 'password', maxLength: 64, autocomplete: 'new-password', placeholder: nom, ariaLabel: nom });
+  const a = champ('Mot de passe'), b = champ('Le même, encore une fois');
+  montrer('Mot de passe de root', 'Il ouvre la box en SSH. 8 caractères au moins.', a, b,
+    bouton('Suivant', () => {
+      if (a.value !== b.value) { err.textContent = 'Les deux mots de passe sont différents.'; return; }
+      choix.mdp = a.value;
+      faire(ecranResume);
+    }),
+    bouton('Retour', ecranNom, ''));
+}
+
+function ecranSortie() {
+  montrer('Par où sort le son ?', 'Tu pourras changer à tout moment.',
+    ...['HDMI', 'Optique', 'Jack', 'USB'].map(s =>
+      bouton(s, () => { choix.sortie = s; s === 'HDMI' ? ecranVolume() : faire(ecranResume); }, 'opt' + (s === choix.sortie ? ' on' : ''))),
+    bouton('Retour', choix.role === 'serveur' ? ecranNom : ecranLsb, ''));
+}
+
+function ecranVolume() {
+  const qui = (v, titre, texte) => {
+    const b = bouton(titre, () => { choix.volume = v; faire(ecranResume); }, 'opt' + (v === choix.volume ? ' on' : ''));
+    b.append(el('small', {}, texte));
+    return b;
+  };
+  montrer('Qui règle le volume ?', 'Le HDMI peut envoyer le son intact, à pleine puissance.',
+    qui('ampli', 'L\'ampli ou la télé', 'Le son reste intact. Baisse d\'abord le volume de l\'appareil.'),
+    qui('box', 'La box', 'Pour un écran sans réglage du son.'),
+    bouton('Retour', ecranSortie, ''));
+}
+
+async function ecranResume() {
+  const d = await api('/choix', choix);
+  const seul = d.choix.role === 'systeme';
+  montrer('Tout est prêt', 'Les choix sont gardés sur la clé.',
+    ligne('Rôle', ROLES[d.choix.role]), ligne('Nom', d.choix.nom),
+    ...(seul ? [ligne('Accès', 'SSH, compte root')] : [d.choix.role === 'serveur' ? ligne('Musique', 'NAS ou clé USB, à régler après') : ligne('LSB suivie', lsbNom || d.choix.lsb), ligne('Son', d.choix.sortie)]),
+    ...(d.choix.sortie === 'HDMI' ? [ligne('Volume', d.choix.volume === 'box' ? 'réglé par la box' : 'réglé par l\'ampli ou la télé')] : []),
+    el('div', { className: 'warn' }, 'Android et tout le contenu de la box seront effacés. Ne débranche ni la box, ni la clé, ni le câble réseau pendant l\'installation.'),
+    bouton('Effacer Android et installer', e => {
+      const b = e.currentTarget;
+      if (!b.dataset.sur) { b.dataset.sur = 1; b.textContent = 'Appuie encore pour confirmer'; return; }
+      b.disabled = true;
+      faire(async () => {
+        try { await api('/installer', { effacer: true }); } catch (x) { b.disabled = false; throw x; }
+        await ecranAvance();
+      });
+    }),
+    bouton('Modifier', ecranRole, ''));
+}
+
+const ETAPES = ['Contrôler la box', 'Découper le stockage', 'Formater', 'Copier le système', 'Régler la box', 'Vérifier la copie'];
+async function ecranAvance() {
+  const a = await api('/avance');
+  if (a.etat === 'finie') {
+    return montrer('C\'est installé', 'La copie a été vérifiée. Éteins la box, débranche-la, retire la clé USB, puis rebranche-la.',
+      bouton('Éteindre la box', () => faire(async () => { await api('/eteindre', {}); montrer('La box s\'éteint', 'Attends 10 secondes, débranche l\'alimentation, retire la clé USB, puis rebranche.',
+        a.role === 'systeme' ? ligne('Accès, une minute après', `ssh root@${location.hostname}`) : ligne('Réglages, une minute après', `http://${location.hostname}/`)); })));
+  }
+  if (a.etat === 'erreur') {
+    return montrer('L\'installation s\'est arrêtée', a.pas <= 1 ? 'Rien n\'a été modifié.' : 'Garde la clé USB branchée : la box ne démarre pas encore sans elle.',
+      el('div', { className: 'warn' }, a.erreur), bouton('Revenir aux choix', ecranRole, ''));
+  }
+  const barre = el('i'); barre.style.width = `${Math.max(3, 100 * (a.pas - 1) / a.total)}%`;
+  montrer('Installation en cours', 'Quelques minutes. Ne débranche ni la box, ni la clé, ni le câble réseau.', el('div', { className: 'bar' }, barre),
+    ...ETAPES.map((t, i) => i + 1 < a.pas ? ligne(t, 'fait ✓', 'ok') : ligne(t, i + 1 === a.pas ? 'en cours…' : 'à venir')));
+  const moi = tour;
+  const suite = () => setTimeout(async () => {
+    if (moi !== tour) return;
+    try { await ecranAvance(); } catch (e) { err.textContent = e.message; suite(); }
+  }, 2000);
+  suite();
+}
+
+ecranControle().catch(e => { if (!vue.children.length) { montrer('Box injoignable', '', bouton('Réessayer', () => location.reload())); err.textContent = e.message; } });
+</script>
+</body>
+</html>

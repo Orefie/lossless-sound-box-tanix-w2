@@ -1,0 +1,23 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Orefie <orefie@users.noreply.github.com>
+Date: Wed, 30 Dec 2026 11:26:36 +0100
+Subject: [PATCH] drm/modes: do not keep a stale user-defined mode
+
+---
+ drivers/gpu/drm/drm_modes.c | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/gpu/drm/drm_modes.c b/drivers/gpu/drm/drm_modes.c
+index e72f855..28a70d5 100644
+--- a/drivers/gpu/drm/drm_modes.c
++++ b/drivers/gpu/drm/drm_modes.c
+@@ -1811,7 +1811,8 @@ void drm_mode_prune_invalid(struct drm_device *dev,
+ 	list_for_each_entry_safe(mode, t, mode_list, head) {
+ 		if (mode->status != MODE_OK) {
+ 			list_del(&mode->head);
+-			if (mode->type & DRM_MODE_TYPE_USERDEF) {
++			if ((mode->type & DRM_MODE_TYPE_USERDEF) &&
++			    mode->status != MODE_STALE) {
+ 				drm_warn(dev, "User-defined mode not supported: "
+ 					 DRM_MODE_FMT "\n", DRM_MODE_ARG(mode));
+ 			}

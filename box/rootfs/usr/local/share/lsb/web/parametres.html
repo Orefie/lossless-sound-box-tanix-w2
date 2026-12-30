@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<!-- Copyright (C) 2026 Orefie -->
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101418">
+<title>LOSSLESS SOUND BOX — Paramètres</title>
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="parametres.css">
+</head>
+<body>
+<main>
+  <header><a id="back" href="#" hidden aria-label="Retour aux paramètres">‹</a><h1 id="title" tabindex="-1">LOSSLESS SOUND BOX</h1><button id="logout" class="quiet" hidden>Quitter</button></header>
+
+  <form id="login" hidden>
+    <h2>Paramètres</h2>
+    <label>Identifiant<input id="user" autocomplete="username" autocapitalize="none" required></label>
+    <label>Mot de passe<input id="pass" type="password" autocomplete="current-password" required></label>
+    <button>Se connecter</button>
+    <p class="err" id="login-msg" role="alert"></p>
+  </form>
+
+  <form id="change" hidden>
+    <h2>Mot de passe</h2>
+    <p id="change-why">C'est la première connexion : choisis ton mot de passe pour continuer.</p>
+    <input id="change-user" autocomplete="username" value="admin" hidden>
+    <label id="old-row">Mot de passe actuel<input id="old" type="password" autocomplete="current-password"></label>
+    <label>Nouveau mot de passe (8 caractères au moins)<input id="new1" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></label>
+    <label>Encore une fois<input id="new2" type="password" autocomplete="new-password" maxlength="128" required></label>
+    <button>Enregistrer</button>
+    <button type="button" class="quiet" id="change-no" hidden>Annuler</button>
+    <p class="err" id="change-msg" role="alert"></p>
+  </form>
+
+  <div id="first" class="ask" hidden>
+    <p><b>Tu es connecté directement à la box.</b> Choisis ton Wi-Fi ci-dessous : elle le rejoint, puis LSB-Setup se ferme.</p>
+  </div>
+
+  <div id="done" class="ask" role="status" hidden>
+    <p id="done-msg"></p>
+    <ol>
+      <li>Remets ton téléphone sur ton Wi-Fi.</li>
+      <li>Ouvre <b id="done-url"></b> pour installer la page de la box.</li>
+    </ol>
+    <p class="dim">L'afficheur de la box montre la fin de son adresse, par exemple -14-.</p>
+  </div>
+
+  <div id="job" class="ask" role="status" hidden>
+    <p id="job-msg"></p>
+    <div class="row" id="job-row"><button class="quiet" id="job-undo">Annuler</button><button id="job-keep">Garder</button></div>
+  </div>
+
+  <div id="c-request" class="ask" hidden></div>
+
+  <div id="all" hidden>
+    <nav id="home" aria-label="Paramètres">
+      <a href="#reseau"><b>Réseau</b><small id="h-reseau"></small></a>
+      <a href="#musique"><b>Musique</b><small id="h-musique"></small></a>
+      <a href="#commandes"><b>Afficheur et télécommande</b><small id="h-commandes"></small></a>
+      <a href="#appareils"><b>Bluetooth et téléphones</b><small id="h-appareils"></small></a>
+      <a href="#systeme"><b>Système</b><small id="h-systeme"></small></a>
+      <a href="#box"><b>Marche et sauvegarde</b><small id="h-box"></small></a>
+    </nav>
+
+    <div class="page" id="p-reseau" data-title="Réseau" hidden>
+    <section id="net">
+      <h2>Wi-Fi</h2>
+      <p id="w-now"></p>
+      <button class="quiet" id="w-scan">Choisir un réseau</button>
+      <form id="w-form" class="sub" hidden>
+        <label>Réseau<select id="w-ssid"></select></label>
+        <label id="w-other-row" hidden>Nom du réseau<input id="w-other" maxlength="32" autocapitalize="none" autocomplete="off"></label>
+        <label>Clé Wi-Fi<input id="w-psk" type="password" maxlength="64" autocomplete="off"></label>
+        <button>Se connecter</button>
+      </form>
+      <ul id="w-known"></ul>
+      <label id="w-band-row" hidden>Bande<select id="w-band"><option value="">Automatique</option><option value="a">5 GHz seulement</option><option value="bg">2,4 GHz seulement</option></select></label>
+      <p class="dim">En 2,4 GHz, le Wi-Fi peut hacher le son du Bluetooth. « 5 GHz seulement » l'évite, mais la portée est plus courte : sans 5 GHz en vue, la box n'a plus de Wi-Fi.</p>
+      <button class="quiet" id="w-radio"></button>
+      <p class="dim">L'écran, Home Assistant et les téléphones joignent la box par le Wi-Fi, et la veille en a besoin. Le couper les arrête tous.</p>
+    </section>
+    <section>
+      <h2>Adresse IP</h2>
+      <form id="i-form" class="sub">
+        <label>Liaison<select id="i-dev"><option value="wlan0">Wi-Fi</option><option value="eth0">Câble</option></select></label>
+        <label>Adresse<select id="i-method"><option value="auto">Automatique (donnée par la box Internet)</option><option value="manual">Fixe</option></select></label>
+        <div id="i-manual">
+          <label>Adresse de la box<input id="i-address" inputmode="decimal" autocomplete="off"></label>
+          <label>Passerelle<input id="i-gateway" inputmode="decimal" autocomplete="off"></label>
+          <label>DNS<input id="i-dns" inputmode="decimal" autocomplete="off"></label>
+        </div>
+        <button id="i-go">Appliquer</button>
+      </form>
+      <p class="dim">Si l'adresse Wi-Fi change, il faut la changer aussi dans l'écran et dans Home Assistant.</p>
+    </section>
+    <section>
+      <h2>Nom de la box</h2>
+      <label>Sur le réseau<input id="s-name" maxlength="32" autocapitalize="none" autocomplete="off"></label>
+    </section>
+    </div>
+
+    <div class="page" id="p-musique" data-title="Musique" hidden>
+    <section>
+      <h2>Musique du NAS</h2>
+      <p id="n-now"></p>
+      <form id="n-form" class="sub">
+        <label>Partage<input id="n-share" placeholder="//192.168.1.20/musique" autocapitalize="none" autocomplete="off" required></label>
+        <label>Identifiant<input id="n-user" autocapitalize="none" autocomplete="off"></label>
+        <label>Mot de passe<input id="n-pass" type="password" autocomplete="off"></label>
+        <button>Essayer et enregistrer</button>
+      </form>
+      <button class="quiet" id="n-scan">Analyser la musique</button>
+    </section>
+    <section id="audio">
+      <h2>Ampli</h2>
+      <p class="dim" id="a-off" hidden>Commande de l'ampli indisponible.</p>
+      <div id="a-on">
+        <label class="line">Volume maximum<output id="o-max"></output><input type="range" min="-40" max="-10" id="a-max"></label>
+        <label>L'éteindre sans musique après<select id="a-standby"></select></label>
+        <label class="check"><input type="checkbox" id="a-wake">L'allumer à la lecture</label>
+      </div>
+    </section>
+    </div>
+
+    <div class="page" id="p-commandes" data-title="Afficheur et télécommande" hidden>
+    <section>
+      <h2>Afficheur de la box</h2>
+      <label class="line">Luminosité le jour<output id="o-day"></output><input type="range" min="1" max="8" id="d-day"></label>
+      <label class="line">Luminosité la nuit<output id="o-night"></output><input type="range" min="1" max="8" id="d-night"></label>
+      <div class="pair"><label>Nuit de<select id="d-from"></select></label><label>à<select id="d-to"></select></label></div>
+    </section>
+    <section>
+      <h2>Télécommande</h2>
+      <label class="line">Pas du volume<output id="o-step"></output><input type="range" min="1" max="10" id="r-step"></label>
+      <details>
+      <summary>Fonction de chaque touche</summary>
+      <div id="keys"></div>
+      <p class="dim">Marche/Arrêt ne se change pas : c'est la seule touche qui réveille la box.</p>
+      <button class="quiet" id="keys-reset">Remettre les touches d'origine</button>
+      </details>
+    </section>
+    </div>
+
+    <div class="page" id="p-appareils" data-title="Bluetooth et téléphones" hidden>
+    <section>
+      <h2>Bluetooth</h2>
+      <label class="check"><input type="checkbox" id="b-on">Bluetooth activé</label>
+      <label>Nom affiché<input id="b-name" maxlength="32" autocomplete="off"></label>
+      <button id="bt-pair">Appairer un appareil</button>
+      <ul id="bt-list"></ul>
+    </section>
+    <section>
+      <h2>Téléphones associés</h2>
+      <ul id="c-list"></ul>
+    </section>
+    </div>
+
+    <div class="page" id="p-systeme" data-title="Système" hidden>
+    <section>
+      <h2>État</h2>
+      <dl id="sys"></dl>
+      <button class="quiet" id="j-get">Télécharger le journal</button>
+      <p class="dim">À joindre en cas de souci. Les mots de passe et les clés de la box y sont masqués.</p>
+    </section>
+    <section>
+      <h2>Mises à jour</h2>
+      <p id="u-now"></p>
+      <progress id="u-bar" max="100" hidden></progress>
+      <ul id="u-list"></ul>
+      <button class="quiet" id="u-check">Chercher</button>
+      <button id="u-install" hidden>Installer</button>
+      <button id="u-lms" hidden></button>
+      <p class="dim">Le noyau de la box n'est jamais remplacé. Une mise à jour ne s'annule pas : fais-la quand tu as le temps de vérifier que tout marche.</p>
+    </section>
+    <section>
+      <h2>Date et heure</h2>
+      <p id="t-now"></p>
+      <label>Fuseau horaire<select id="t-zone"></select></label>
+    </section>
+    <section>
+      <h2>Mot de passe root</h2>
+      <form id="root-form" class="sub">
+        <label>Nouveau (8 caractères au moins)<input id="root-new" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></label>
+        <label>Mot de passe de cette page<input id="root-admin" type="password" autocomplete="current-password" required></label>
+        <button>Changer</button>
+      </form>
+      <p class="dim">root est le compte d'administration du système, pour SSH et la console.</p>
+    </section>
+    <section>
+      <h2>Accès SSH</h2>
+      <form id="ssh-form" class="sub">
+        <label>Connexion<select id="ssh-mode"><option value="all">Par mot de passe ou par clé</option><option value="keys">Par clé seulement</option><option value="off">Coupé</option></select></label>
+        <label>Mot de passe de cette page<input id="ssh-admin" type="password" autocomplete="current-password" required></label>
+        <button>Appliquer</button>
+      </form>
+      <ul id="ssh-keys"></ul>
+      <details>
+      <summary>Ajouter une clé</summary>
+      <form id="key-form" class="sub">
+        <label>Clé publique (fichier .pub)<textarea id="key-new" rows="4" maxlength="4000" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="ssh-ed25519 AAAA…" required></textarea></label>
+        <label>Mot de passe de cette page<input id="key-admin" type="password" autocomplete="current-password" required></label>
+        <button>Ajouter</button>
+      </form>
+      </details>
+    </section>
+    </div>
+
+    <div class="page" id="p-box" data-title="Marche et sauvegarde" hidden>
+    <section>
+      <h2>Marche</h2>
+      <div class="row">
+        <button class="quiet" data-sys="sleep">Endormir</button>
+        <button class="quiet" data-sys="reboot">Redémarrer</button>
+        <button class="quiet" data-sys="poweroff">Éteindre</button>
+      </div>
+    </section>
+    <section>
+      <h2>Sauvegarde</h2>
+      <div class="row">
+        <button class="quiet" id="b-save">Sauvegarder les réglages</button>
+        <button class="quiet" id="b-load">Remettre une sauvegarde</button>
+      </div>
+      <input type="file" id="b-file" accept=".json,application/json" hidden>
+      <p class="dim">La sauvegarde ne contient ni le réseau, ni le NAS, ni aucun mot de passe.</p>
+    </section>
+    <section>
+      <h2>Mot de passe de cette page</h2>
+      <button class="quiet" id="change-go">Changer le mot de passe</button>
+      <p class="dim">Oublié ? Garde le bouton du jack appuyé 15 s : il redevient lossless.</p>
+    </section>
+    </div>
+  </div>
+  <p class="dim signature">LOSSLESS SOUND BOX, par Orefie</p>
+</main>
+<div id="toast" role="status" hidden></div>
+<script src="parametres.js"></script>
+</body>
+</html>

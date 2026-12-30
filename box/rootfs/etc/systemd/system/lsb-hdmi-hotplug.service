@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Orefie
+[Unit]
+Description=LOSSLESS SOUND BOX — relance du lecteur HDMI après branchement/débranchement
+After=squeezelite@hdmi.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh /usr/local/sbin/lsb-hdmi-hotplug.sh

@@ -1,0 +1,3 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Orefie
+# LOSSLESS SOUND BOX — remplace la règle d'alsa-utils : lsb-audio règle la carte son à chaque démarrage

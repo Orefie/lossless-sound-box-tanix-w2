@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<!-- Copyright (C) 2026 Orefie -->
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101418">
+<title>LOSSLESS SOUND BOX</title>
+<link rel="stylesheet" href="app.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+</head>
+<body>
+
+<!-- association du téléphone (lsb_clients.py) -->
+<div id="pair" hidden>
+<main>
+  <h1>LOSSLESS SOUND BOX</h1>
+  <section id="ask" hidden>
+    <p>Ce téléphone n'est pas encore associé à la box.</p>
+    <input id="name" maxlength="40" placeholder="Nom de ce téléphone" autocomplete="off">
+    <button id="go">Associer</button>
+    <p id="ask-msg" class="err"></p>
+  </section>
+  <section id="lost" hidden>
+    <p>La box a retiré l'association de Home Assistant. Pour la refaire : Paramètres → Appareils et services.</p>
+  </section>
+  <section id="type" hidden>
+    <p>Tape le code à 4 chiffres affiché sur la façade de la box.</p>
+    <input id="digits" class="code" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="Code affiché sur la façade">
+    <p class="dim" id="type-left"></p>
+    <p id="type-msg" class="err" role="alert"></p>
+    <button class="quiet" id="type-cancel">Annuler</button>
+  </section>
+  <section id="wait" hidden>
+    <p>Sur l'écran de la box, vérifie que le code est le même, puis touche « Autoriser ».</p>
+    <div class="code" id="code"></div>
+    <p class="dim" id="left"></p>
+    <button class="quiet" id="cancel">Annuler</button>
+  </section>
+</main>
+</div>
+
+<!-- l'écran de façade -->
+<div id="frame" hidden>
+<div id="stage">
+  <div id="bar"></div>
+
+  <div id="pages">
+  <div class="page" id="io">
+    <div class="heading" style="top:36px">Entrées / Sorties</div>
+    <div class="sub" style="top:124px">Entrée</div>
+    <button class="card in" id="in-lsb" data-bt="0" style="left:40px">
+      <svg viewBox="0 0 24 24"><path d="M9 3v10.6A4 4 0 1 0 11 17V7h6V3z"/></svg>
+      <span class="name">LSB</span><span class="info">Bibliothèque, radios</span>
+    </button>
+    <button class="card in" id="in-bt" data-bt="1" style="left:368px">
+      <svg viewBox="0 0 24 24"><path d="M17.7 7.7 12 2h-1v7.6L6.4 5 5 6.4l5.6 5.6L5 17.6 6.4 19l4.6-4.6V22h1l5.7-5.7-4.3-4.3zM13 5.8l1.9 1.9L13 9.6zm1.9 10.5L13 18.2v-3.8z"/></svg>
+      <span class="name">Bluetooth</span><span class="info" id="bt-info"></span>
+    </button>
+    <div class="sub" style="top:412px">Sortie</div>
+    <button class="card out" data-out="HDMI" style="top:452px"><span class="name">HDMI</span><span class="info"></span></button>
+    <button class="card out" data-out="Optique" style="top:580px"><span class="name">Optique</span><span class="info"></span></button>
+    <button class="card out" data-out="Jack" style="top:708px"><span class="name">Jack</span><span class="info"></span></button>
+    <button class="card out" data-out="USB" style="top:836px"><span class="name">USB</span><span class="info"></span></button>
+    <div id="io-msg"></div>
+    <div id="bt-pick" hidden>
+      <h2>Quel appareil ?</h2>
+      <div id="bt-pick-list"></div>
+      <button id="bt-pick-no">Annuler</button>
+    </div>
+  </div>
+
+  <div class="page" id="home">
+    <div id="cover"></div>
+    <div class="line" id="title"></div>
+    <div class="line" id="artist"></div>
+    <div class="line" id="album"></div>
+    <div class="line" id="format"></div>
+    <div id="progress"><div></div></div>
+    <div class="time" id="pos"></div>
+    <div class="time" id="dur"></div>
+    <button class="round" id="fav" hidden aria-label="Favori">
+      <svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.2 4.3 2.6h2c.7-1.4 2.2-2.6 4.3-2.6 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg>
+    </button>
+    <button class="round" id="prev" aria-label="Précédent">
+      <svg viewBox="0 0 24 24"><path d="M6 5h2.5v14H6zM20 5v14L9.5 12z"/></svg>
+    </button>
+    <button class="round" id="play" aria-label="Lecture">
+      <svg viewBox="0 0 24 24"><path id="playicon" d="M7 4.5v15L20 12z"/></svg>
+    </button>
+    <button class="round" id="next" aria-label="Suivant">
+      <svg viewBox="0 0 24 24"><path d="M15.5 5H18v14h-2.5zM4 5l10.5 7L4 19z"/></svg>
+    </button>
+    <button class="round" id="queuebtn" aria-label="File d'attente">
+      <svg viewBox="0 0 24 24"><path d="M3 5h2v2H3zm4 0h14v2H7zM3 11h2v2H3zm4 0h14v2H7zm-4 6h2v2H3zm4 0h14v2H7z"/></svg>
+    </button>
+    <svg id="volicon" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>
+    <input id="vol" type="range" min="0" max="100" value="0" aria-label="Volume">
+    <div id="vollbl">0</div>
+  </div>
+
+  <div class="page" id="favs">
+    <div class="heading" style="top:36px">☰  Favoris</div>
+    <div class="sub" style="top:112px">Toucher : lire  ·  appui long : plus de choix</div>
+    <div class="list" id="fav-list" style="top:160px;height:1000px"></div>
+    <div class="msg" id="fav-msg" hidden></div>
+  </div>
+
+  <div class="page" id="radios">
+    <div class="heading" style="top:36px">♪  Radios</div>
+    <button class="searchbtn" id="r-open"><span>Chercher une radio</span><svg viewBox="0 0 24 24"><path d="M3 6h18v12H3zm2 2v2h2V8zm3 0v2h2V8zm3 0v2h2V8zm3 0v2h2V8zm3 0v2h2V8zM5 11v2h2v-2zm3 0v2h2v-2zm3 0v2h2v-2zm3 0v2h2v-2zm3 0v2h2v-2zM7 14v2h10v-2z"/></svg></button>
+    <div class="sub" style="top:236px">Mes radios  (appui long : retirer)</div>
+    <div class="list grid" id="r-grid" style="top:276px;height:884px"></div>
+    <div class="msg" id="r-msg" style="top:300px" hidden></div>
+  </div>
+
+  <div class="page" id="lib">
+    <div class="view" id="lv-home">
+      <div class="heading" style="top:36px">▤  Bibliothèque</div>
+      <button class="searchbtn" id="l-open"><span>Chercher un artiste</span><svg viewBox="0 0 24 24"><path d="M3 6h18v12H3zm2 2v2h2V8zm3 0v2h2V8zm3 0v2h2V8zm3 0v2h2V8zm3 0v2h2V8zM5 11v2h2v-2zm3 0v2h2v-2zm3 0v2h2v-2zm3 0v2h2v-2zm3 0v2h2v-2zM7 14v2h10v-2z"/></svg></button>
+      <div class="sub" style="top:236px">Genres</div>
+      <div class="list grid genres" id="l-genres" style="top:276px;height:884px"></div>
+      <div class="msg" id="l-home-msg" style="top:300px" hidden></div>
+    </div>
+    <div class="view" id="lv-list" hidden>
+      <button class="key lback" style="left:40px" aria-label="Retour"><svg viewBox="0 0 24 24"><path d="M15.4 4 7.4 12l8 8 1.4-1.4L10.2 12l6.6-6.6z"/></svg></button>
+      <div class="vtitle" id="l-list-title"></div>
+      <div class="list" id="l-list" style="top:128px;height:1032px"></div>
+      <div class="msg" id="l-list-msg" style="top:160px" hidden></div>
+    </div>
+    <div class="view" id="lv-albums" hidden>
+      <button class="key lback" style="left:40px" aria-label="Retour"><svg viewBox="0 0 24 24"><path d="M15.4 4 7.4 12l8 8 1.4-1.4L10.2 12l6.6-6.6z"/></svg></button>
+      <div class="vtitle" id="l-alb-title"></div>
+      <div class="list grid" id="l-grid" style="top:128px;height:1032px"></div>
+      <div class="msg" id="l-alb-msg" style="top:160px" hidden></div>
+    </div>
+  </div>
+
+  <div class="page" id="settings">
+    <div class="view" id="sv-menu">
+      <div class="heading" style="top:36px">⚙  Réglages</div>
+      <div class="list" style="top:120px;height:1038px">
+        <button class="mitem" data-v="bt"><span class="mi"><svg viewBox="0 0 24 24"><path d="M17.7 7.7 12 2h-1v7.6L6.4 5 5 6.4l5.6 5.6L5 17.6 6.4 19l4.6-4.6V22h1l5.7-5.7-4.3-4.3zM13 5.8l1.9 1.9L13 9.6zm1.9 10.5L13 18.2v-3.8z"/></svg></span><span class="mn">Bluetooth</span><span class="ms" id="ms-bt"></span><span class="chev">›</span></button>
+        <button class="mitem" data-v="audio"><span class="mi"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg></span><span class="mn">Audio</span><span class="ms" id="ms-audio"></span><span class="chev">›</span></button>
+        <button class="mitem" data-v="phone"><span class="mi"><svg viewBox="0 0 24 24"><path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm0 3v13h10V5zm5 14.2a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg></span><span class="mn">Ce téléphone</span><span class="ms" id="ms-phone"></span><span class="chev">›</span></button>
+        <button class="mitem" data-v="sys"><span class="mi"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.7a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1L11 21h4l.4-2.7a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></span><span class="mn">Système</span><span class="ms" id="ms-sys"></span><span class="chev">›</span></button>
+        <button class="mitem" id="to-admin"><span class="mi"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.7a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1L11 21h4l.4-2.7a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></span><span class="mn">Paramètres de la box</span><span class="ms">Afficheur, télécommande… avec mot de passe</span><span class="chev">›</span></button>
+      </div>
+    </div>
+    <div class="view" id="sv-bt" hidden>
+      <button class="key sback" style="left:40px" aria-label="Retour"><svg viewBox="0 0 24 24"><path d="M15.4 4 7.4 12l8 8 1.4-1.4L10.2 12l6.6-6.6z"/></svg></button>
+      <div class="vtitle">Bluetooth</div>
+      <button id="bt-pair" class="wide" style="top:130px"></button>
+      <div class="hint" id="bt-hint" style="top:236px">Lecture de l'état de la box...</div>
+      <div class="list" id="bt-list" style="top:320px;height:838px"></div>
+    </div>
+    <div class="view" id="sv-audio" hidden>
+      <button class="key sback" style="left:40px" aria-label="Retour"><svg viewBox="0 0 24 24"><path d="M15.4 4 7.4 12l8 8 1.4-1.4L10.2 12l6.6-6.6z"/></svg></button>
+      <div class="vtitle">Audio</div>
+      <div class="section" style="top:130px;height:230px">
+        <div class="st">Volume maximum de l'ampli</div><div class="sv" id="au-max-val"></div>
+        <div class="sl" id="au-level"></div>
+        <input id="au-max" class="slider" type="range" min="-40" max="-10" step="1">
+      </div>
+      <div class="section" style="top:380px;height:190px">
+        <div class="st">Éteindre l'ampli sans musique après</div>
+        <div class="choices" id="au-delays"></div>
+      </div>
+      <div class="section" style="top:590px;height:110px">
+        <div class="st" style="top:50%;transform:translateY(-50%)">Allumer l'ampli à la lecture</div>
+        <button class="switch" id="au-wake" aria-label="Allumer l'ampli à la lecture"><span></span></button>
+      </div>
+      <div class="hint" id="au-hint" style="top:724px"></div>
+    </div>
+    <div class="view" id="sv-phone" hidden>
+      <button class="key sback" style="left:40px" aria-label="Retour"><svg viewBox="0 0 24 24"><path d="M15.4 4 7.4 12l8 8 1.4-1.4L10.2 12l6.6-6.6z"/></svg></button>
+      <div class="vtitle">Ce téléphone</div>
+      <div class="section" style="top:130px;height:200px">
+        <div class="st">Nom</div><div class="sv" id="ph-name"></div>
+        <div class="sl" style="top:76px;width:592px">Associé à la box. Pour le retirer, ou en associer un autre : Réglages → Téléphones sur l'écran de la box.</div>
+      </div>
+      <button id="ph-forget" class="wide" style="top:360px">Oublier l'association sur ce téléphone</button>
+      <div class="hint" id="ph-hint" style="top:470px"></div>
+    </div>
+    <div class="view" id="sv-sys" hidden>
+      <button class="key sback" style="left:40px" aria-label="Retour"><svg viewBox="0 0 24 24"><path d="M15.4 4 7.4 12l8 8 1.4-1.4L10.2 12l6.6-6.6z"/></svg></button>
+      <div class="vtitle">Système</div>
+      <div class="section" style="top:130px;height:552px">
+        <div class="srow" style="top:18px"><span>Température</span><span id="sys-temp">--</span></div>
+        <div class="srow" style="top:82px"><span>Allumée depuis</span><span id="sys-up">--</span></div>
+        <div class="srow" style="top:146px"><span>Mémoire utilisée</span><span id="sys-mem">--</span></div>
+        <div class="srow" style="top:210px"><span>Espace libre</span><span id="sys-disk">--</span></div>
+        <div class="srow" style="top:274px"><span>Signal Wi-Fi</span><span id="sys-wifi">--</span></div>
+        <div class="srow" style="top:338px"><span>Lyrion (LMS)</span><span id="sys-lms">--</span></div>
+        <div class="srow" style="top:402px"><span>Système</span><span id="sys-os">--</span></div>
+        <div class="srow" style="top:466px"><span>Noyau</span><span id="sys-kernel">--</span></div>
+      </div>
+      <button class="sysact" id="sys-reboot" data-act="reboot" style="left:40px">⟳  Redémarrer</button>
+      <button class="sysact" id="sys-off" data-act="poweroff" style="left:368px">⏻  Éteindre</button>
+      <div class="hint" id="sys-hint" style="top:900px"></div>
+    </div>
+  </div>
+  </div>
+
+  <div id="dots"></div>
+
+  <!-- file d'attente : plein écran par-dessus tout (ui_queue.c) -->
+  <div id="queue" hidden>
+    <button class="key" id="q-back" style="left:40px" aria-label="Retour">
+      <svg viewBox="0 0 24 24"><path d="M15.4 4 7.4 12l8 8 1.4-1.4L10.2 12l6.6-6.6z"/></svg>
+    </button>
+    <div class="heading" style="left:150px;top:22px">File d'attente</div>
+    <div id="q-count"></div>
+    <button class="key" id="q-clear" style="right:40px" aria-label="Vider" hidden>
+      <svg viewBox="0 0 24 24"><path d="M9 3h6l1 2h4v2H4V5h4zM6 9h12l-1 12H7zm4 2v8h1.5v-8zm2.5 0v8H14v-8z"/></svg>
+    </button>
+    <div id="q-list"></div>
+    <div id="q-msg"></div>
+  </div>
+
+  <!-- recherche de radio : plein écran (open_search de ui_radio.c) -->
+  <div id="rsearch" class="overlay" hidden>
+    <button class="key" id="rs-back" style="left:40px" aria-label="Retour">
+      <svg viewBox="0 0 24 24"><path d="M15.4 4 7.4 12l8 8 1.4-1.4L10.2 12l6.6-6.6z"/></svg>
+    </button>
+    <input id="rs-input" class="sinput" type="search" maxlength="40" placeholder="Radio" autocomplete="off" enterkeyhint="search">
+    <div class="list" id="rs-list" style="top:128px;height:1128px"></div>
+    <div class="smsg" id="rs-msg"></div>
+  </div>
+
+  <!-- recherche d'artiste : plein écran (open_search de ui_lib.c) -->
+  <div id="lsearch" class="overlay" hidden>
+    <button class="key" id="ls-back" style="left:40px" aria-label="Retour"><svg viewBox="0 0 24 24"><path d="M15.4 4 7.4 12l8 8 1.4-1.4L10.2 12l6.6-6.6z"/></svg></button>
+    <input id="ls-input" class="sinput" type="search" maxlength="40" placeholder="Artiste" autocomplete="off" enterkeyhint="search">
+    <div class="list" id="ls-list" style="top:128px;height:1128px"></div>
+    <div class="smsg" id="ls-msg"></div>
+  </div>
+
+  <div id="toast" hidden></div>
+
+  <!-- fiche d'actions, en bas (sheet_panel() de ui_queue.c) -->
+  <div id="sheet" hidden><div id="sheet-panel"></div></div>
+</div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

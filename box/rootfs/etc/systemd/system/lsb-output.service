@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Orefie
+[Unit]
+Description=LOSSLESS SOUND BOX — une seule sortie à la fois
+After=network.target lyrionmusicserver.service
+
+[Service]
+ExecStart=/usr/bin/python3 /usr/local/lib/lsb/lsb_output.py
+Restart=on-failure
+RestartSec=5
+StateDirectory=lsb
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6
+
+[Install]
+WantedBy=multi-user.target

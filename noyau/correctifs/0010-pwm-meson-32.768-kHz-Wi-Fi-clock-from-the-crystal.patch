@@ -1,0 +1,137 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Orefie <orefie@users.noreply.github.com>
+Date: Wed, 30 Dec 2026 11:26:38 +0100
+Subject: [PATCH] pwm: meson: 32.768 kHz Wi-Fi clock from the crystal
+
+---
+ drivers/pwm/pwm-meson.c | 65 +++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 65 insertions(+)
+
+diff --git a/drivers/pwm/pwm-meson.c b/drivers/pwm/pwm-meson.c
+index 8c6bf3d..031e932 100644
+--- a/drivers/pwm/pwm-meson.c
++++ b/drivers/pwm/pwm-meson.c
+@@ -63,6 +63,18 @@
+ #define MISC_B_EN		BIT(1)
+ #define MISC_A_EN		BIT(0)
+ 
++/*
++ * Second period of PWM A.  The two alternate, which gives the 32.768 kHz Wi-Fi
++ * clock from the 24 MHz crystal: 7 x 733 ticks, then 10 x 732 (32768.45 Hz),
++ * as the vendor kernel does.  Counters hold the number of ticks minus one.
++ */
++#define REG_TIME_AB		0x10
++#define TIME_A_MASK		GENMASK(31, 16)
++#define TIME_A_32K		(((7 - 1) << 8) | (10 - 1))
++#define REG_PWM_A2		0x14
++#define MISC_A2_EN		BIT(25)
++#define CLK32K_XTAL_RATE	24000000UL
++
+ #define MESON_NUM_PWMS		2
+ #define MESON_NUM_MUX_PARENTS	4
+ 
+@@ -101,6 +113,7 @@ struct meson_pwm_channel {
+ 	unsigned int lo;
+ 	bool constant;
+ 	bool inverted;
++	bool clk32k;
+ 
+ 	struct clk_mux mux;
+ 	struct clk_divider div;
+@@ -124,6 +137,8 @@ struct meson_pwm {
+ 	 * that is shared between the two PWMs.
+ 	 */
+ 	spinlock_t lock;
++	/* PWM A is a 32.768 kHz clock that must not depend on a PLL */
++	bool clk32k_xtal;
+ };
+ 
+ static inline struct meson_pwm *to_meson_pwm(struct pwm_chip *chip)
+@@ -156,6 +171,35 @@ static void meson_pwm_free(struct pwm_chip *chip, struct pwm_device *pwm)
+ 	clk_disable_unprepare(channel->clk);
+ }
+ 
++/*
++ * The PLLs stop in deep sleep and the Wi-Fi chip then freezes without its
++ * 32.768 kHz clock.  The crystal keeps running.
++ */
++static bool meson_pwm_calc_clk32k(struct pwm_chip *chip, struct pwm_device *pwm,
++				  const struct pwm_state *state)
++{
++	struct meson_pwm *meson = to_meson_pwm(chip);
++	struct meson_pwm_channel *channel = &meson->channels[pwm->hwpwm];
++
++	if (!meson->clk32k_xtal || pwm->hwpwm ||
++	    DIV_ROUND_CLOSEST_ULL(NSEC_PER_SEC, 32768) != state->period)
++		return false;
++
++	if (clk_round_rate(channel->clk, CLK32K_XTAL_RATE) != CLK32K_XTAL_RATE) {
++		dev_warn(pwmchip_parent(chip),
++			 "no crystal for the 32 kHz clock, using a PLL\n");
++		return false;
++	}
++
++	channel->rate = CLK32K_XTAL_RATE;
++	channel->hi = 367 - 1;
++	channel->lo = 366 - 1;
++	channel->constant = false;
++	channel->clk32k = true;
++
++	return true;
++}
++
+ static int meson_pwm_calc(struct pwm_chip *chip, struct pwm_device *pwm,
+ 			  const struct pwm_state *state)
+ {
+@@ -165,6 +209,9 @@ static int meson_pwm_calc(struct pwm_chip *chip, struct pwm_device *pwm,
+ 	long fin_freq;
+ 	u64 duty, period, freq;
+ 
++	if (meson_pwm_calc_clk32k(chip, pwm, state))
++		return 0;
++
+ 	duty = state->duty_cycle;
+ 	period = state->period;
+ 
+@@ -242,9 +289,24 @@ static void meson_pwm_enable(struct pwm_chip *chip, struct pwm_device *pwm)
+ 		FIELD_PREP(PWM_LOW_MASK, channel->lo);
+ 	writel(value, meson->base + channel_data->reg_offset);
+ 
++	if (channel->clk32k) {
++		writel(FIELD_PREP(PWM_HIGH_MASK, 366 - 1) |
++		       FIELD_PREP(PWM_LOW_MASK, 366 - 1),
++		       meson->base + REG_PWM_A2);
++		value = readl(meson->base + REG_TIME_AB) & ~TIME_A_MASK;
++		value |= FIELD_PREP(TIME_A_MASK, TIME_A_32K);
++		writel(value, meson->base + REG_TIME_AB);
++	}
++
+ 	value = readl(meson->base + REG_MISC_AB);
+ 	value |= channel_data->pwm_en_mask;
+ 
++	if (meson->clk32k_xtal && !pwm->hwpwm) {
++		value &= ~MISC_A2_EN;
++		if (channel->clk32k)
++			value |= MISC_A2_EN;
++	}
++
+ 	if (meson->data->has_constant) {
+ 		value &= ~channel_data->const_en_mask;
+ 		if (channel->constant)
+@@ -296,6 +358,7 @@ static int meson_pwm_apply(struct pwm_chip *chip, struct pwm_device *pwm,
+ 	int err = 0;
+ 
+ 	channel->inverted = (state->polarity == PWM_POLARITY_INVERSED);
++	channel->clk32k = false;
+ 
+ 	if (!state->enabled) {
+ 		if (channel->inverted && !meson->data->has_polarity) {
+@@ -665,6 +728,8 @@ static int meson_pwm_probe(struct platform_device *pdev)
+ 	chip->ops = &meson_pwm_ops;
+ 
+ 	meson->data = of_device_get_match_data(&pdev->dev);
++	meson->clk32k_xtal = of_property_read_bool(pdev->dev.of_node,
++						   "lsb,clk32k-xtal");
+ 
+ 	err = meson->data->channels_init(chip);
+ 	if (err < 0)

@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Orefie
+[Unit]
+Description=LOSSLESS SOUND BOX — HDMI-CEC (allumage/veille de l'ampli, télécommande)
+After=lyrionmusicserver.service squeezelite@hdmi.service
+
+[Service]
+EnvironmentFile=-/etc/default/lsb-cec
+RuntimeDirectory=lsb-cec
+ExecStart=/usr/bin/python3 /usr/local/lib/lsb/lsb-cec.py
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

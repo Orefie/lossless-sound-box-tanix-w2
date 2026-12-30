@@ -1,0 +1,197 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: w2xg2022 <w2xg2022@users.noreply.github.com>
+Date: Wed, 30 Dec 2026 11:26:38 +0100
+Subject: [PATCH] mmc: meson-gx: centred tuning and SDIO completion in the
+ interrupt
+
+Origin: cbc01dd71f in unifreq/linux-6.18.y. Later changes by Orefie.
+
+---
+ drivers/mmc/host/meson-gx-mmc.c | 113 +++++++++++++++++++++++++++-----
+ 1 file changed, 98 insertions(+), 15 deletions(-)
+
+diff --git a/drivers/mmc/host/meson-gx-mmc.c b/drivers/mmc/host/meson-gx-mmc.c
+index c93fef2..6f90533 100644
+--- a/drivers/mmc/host/meson-gx-mmc.c
++++ b/drivers/mmc/host/meson-gx-mmc.c
+@@ -38,6 +38,7 @@
+ #define   CLK_RX_PHASE_MASK GENMASK(13, 12)
+ #define   CLK_PHASE_0 0
+ #define   CLK_PHASE_180 2
++#define   CLK_PHASE_270 3
+ #define   CLK_V2_TX_DELAY_MASK GENMASK(19, 16)
+ #define   CLK_V2_RX_DELAY_MASK GENMASK(23, 20)
+ #define   CLK_V2_ALWAYS_ON BIT(24)
+@@ -134,6 +135,11 @@
+ 
+ #define MUX_CLK_NUM_PARENTS 2
+ 
++/* LSB: 1 = finish SDIO requests in hard IRQ context, 0 = in the thread, as mainline */
++static bool sdio_direct = true;
++module_param(sdio_direct, bool, 0644);
++MODULE_PARM_DESC(sdio_direct, "Complete SDIO requests directly in the interrupt handler");
++
+ struct meson_mmc_data {
+ 	unsigned int tx_delay_mask;
+ 	unsigned int rx_delay_mask;
+@@ -441,13 +447,42 @@ static int meson_mmc_clk_init(struct meson_host *host)
+ 	const char *mux_parent_names[MUX_CLK_NUM_PARENTS];
+ 	const char *clk_parent[1];
+ 	u32 clk_reg;
++	u32 phases[3] = { CLK_PHASE_180, CLK_PHASE_0, CLK_PHASE_0 };
++	u32 tx_delay = 0;
++
++	/*
++	 * Boards whose SD/MMC slot has a narrow sampling window (long
++	 * traces, reused pads) can shift the controller clock phases
++	 * and/or the TX delay, the same knobs the vendor driver exposes
++	 * through init_core_phase / tx_delay.
++	 *   amlogic,mmc-clock-phases = <core tx rx>;   (0..3 = 0/90/180/270 deg)
++	 *   amlogic,mmc-tx-delay = <n>;
++	 */
++	of_property_read_u32_array(host->dev->of_node, "amlogic,mmc-clock-phases",
++				   phases, ARRAY_SIZE(phases));
++	of_property_read_u32(host->dev->of_node, "amlogic,mmc-tx-delay", &tx_delay);
++
++	for (i = 0; i < ARRAY_SIZE(phases); i++) {
++		if (phases[i] > CLK_PHASE_270) {
++			dev_err(host->dev, "invalid amlogic,mmc-clock-phases value %u (0..3)\n",
++				phases[i]);
++			return -EINVAL;
++		}
++	}
++
++	if (tx_delay > (host->data->tx_delay_mask >> __ffs(host->data->tx_delay_mask))) {
++		dev_err(host->dev, "amlogic,mmc-tx-delay %u out of range\n", tx_delay);
++		return -EINVAL;
++	}
+ 
+ 	/* init SD_EMMC_CLOCK to sane defaults w/min clock rate */
+ 	clk_reg = CLK_ALWAYS_ON(host);
+ 	clk_reg |= CLK_DIV_MASK;
+-	clk_reg |= FIELD_PREP(CLK_CORE_PHASE_MASK, CLK_PHASE_180);
+-	clk_reg |= FIELD_PREP(CLK_TX_PHASE_MASK, CLK_PHASE_0);
+-	clk_reg |= FIELD_PREP(CLK_RX_PHASE_MASK, CLK_PHASE_0);
++	clk_reg |= FIELD_PREP(CLK_CORE_PHASE_MASK, phases[0]);
++	clk_reg |= FIELD_PREP(CLK_TX_PHASE_MASK, phases[1]);
++	clk_reg |= FIELD_PREP(CLK_RX_PHASE_MASK, phases[2]);
++	/* the mask is in driver data, so build the field by hand */
++	clk_reg |= tx_delay << __ffs(host->data->tx_delay_mask);
+ 	if (host->mmc->caps & MMC_CAP_SDIO_IRQ)
+ 		clk_reg |= CLK_IRQ_SDIO_SLEEP(host);
+ 	writel(clk_reg, host->regs + SD_EMMC_CLOCK);
+@@ -538,10 +573,31 @@ static void meson_mmc_reset_resampling(struct meson_host *host)
+ 	writel(val, host->regs + host->data->adjust);
+ }
+ 
++/* LSB: tuning commands a position must pass in a row to be called good */
++#define LSB_TUNING_ESSAIS 20
++
++/* LSB: middle of the longest run of good positions, the positions form a ring */
++static int lsb_milieu(u64 bonnes, unsigned int n)
++{
++	unsigned int i, l, debut = 0, meilleur = 0;
++
++	for (i = 0; i < n; i++) {
++		for (l = 0; l < n && (bonnes & BIT_ULL((i + l) % n)); l++)
++			;
++		if (l > meilleur) {
++			meilleur = l;
++			debut = i;
++		}
++	}
++
++	return meilleur ? (debut + (meilleur - 1) / 2) % n : -EIO;
++}
++
+ static int meson_mmc_resampling_tuning(struct mmc_host *mmc, u32 opcode)
+ {
+ 	struct meson_host *host = mmc_priv(mmc);
+-	unsigned int val, dly, max_dly, i;
++	unsigned int val, dly, max_dly, i, essai;
++	u64 bonnes = 0;
+ 	int ret;
+ 
+ 	/* Resampling is done using the source clock */
+@@ -552,22 +608,29 @@ static int meson_mmc_resampling_tuning(struct mmc_host *mmc, u32 opcode)
+ 	val |= ADJUST_ADJ_EN;
+ 	writel(val, host->regs + host->data->adjust);
+ 
+-	if (mmc_doing_retune(mmc))
+-		dly = FIELD_GET(ADJUST_ADJ_DELAY_MASK, val) + 1;
+-	else
+-		dly = 0;
++	max_dly = min(max_dly, 64U);
++	dly = FIELD_GET(ADJUST_ADJ_DELAY_MASK, val);
+ 
+ 	for (i = 0; i < max_dly; i++) {
+ 		val &= ~ADJUST_ADJ_DELAY_MASK;
+-		val |= FIELD_PREP(ADJUST_ADJ_DELAY_MASK, (dly + i) % max_dly);
++		val |= FIELD_PREP(ADJUST_ADJ_DELAY_MASK, i);
+ 		writel(val, host->regs + host->data->adjust);
+ 
+-		ret = mmc_send_tuning(mmc, opcode, NULL);
+-		if (!ret) {
+-			dev_dbg(mmc_dev(mmc), "resampling delay: %u\n",
+-				(dly + i) % max_dly);
+-			return 0;
+-		}
++		for (essai = 0; essai < LSB_TUNING_ESSAIS; essai++)
++			if (mmc_send_tuning(mmc, opcode, NULL))
++				break;
++		if (essai == LSB_TUNING_ESSAIS)
++			bonnes |= BIT_ULL(i);
++	}
++
++	ret = lsb_milieu(bonnes, max_dly);
++	if (ret >= 0) {
++		val &= ~ADJUST_ADJ_DELAY_MASK;
++		val |= FIELD_PREP(ADJUST_ADJ_DELAY_MASK, ret);
++		writel(val, host->regs + host->data->adjust);
++		dev_info(mmc_dev(mmc), "tuning: good positions 0x%llx of %u, using %d (was %u)\n",
++			 bonnes, max_dly, ret, dly);
++		return 0;
+ 	}
+ 
+ 	meson_mmc_reset_resampling(host);
+@@ -984,6 +1047,8 @@ static irqreturn_t meson_mmc_irq(int irq, void *dev_id)
+ 	if (status & IRQ_CRC_ERR) {
+ 		dev_dbg(host->dev, "CRC Error - status 0x%08x\n", status);
+ 		cmd->error = -EILSEQ;
++		mmc_debugfs_err_stats_inc(host->mmc, status & (IRQ_RXD_ERR_MASK | IRQ_TXD_ERR) ?
++					  MMC_ERR_DAT_CRC : MMC_ERR_CMD_CRC);
+ 		ret = IRQ_WAKE_THREAD;
+ 		goto out;
+ 	}
+@@ -991,6 +1056,8 @@ static irqreturn_t meson_mmc_irq(int irq, void *dev_id)
+ 	if (status & IRQ_TIMEOUTS) {
+ 		dev_dbg(host->dev, "Timeout - status 0x%08x\n", status);
+ 		cmd->error = -ETIMEDOUT;
++		mmc_debugfs_err_stats_inc(host->mmc, status & IRQ_RESP_TIMEOUT ?
++					  MMC_ERR_CMD_TIMEOUT : MMC_ERR_DAT_TIMEOUT);
+ 		ret = IRQ_WAKE_THREAD;
+ 		goto out;
+ 	}
+@@ -1003,6 +1070,22 @@ static irqreturn_t meson_mmc_irq(int irq, void *dev_id)
+ 		if (data && !cmd->error)
+ 			data->bytes_xfered = data->blksz * data->blocks;
+ 
++		/*
++		 * Waking the IRQ thread costs a scheduling round trip per SDIO
++		 * transaction. A successful last CMD52/CMD53 without a bounce
++		 * read needs no sleeping work. Do not touch host/cmd after
++		 * completing the request.
++		 */
++		if (READ_ONCE(sdio_direct) && !host->dram_access_quirk &&
++		    (cmd->opcode == SD_IO_RW_DIRECT ||
++		     cmd->opcode == SD_IO_RW_EXTENDED) &&
++		    (!data || !data->error) &&
++		    !meson_mmc_bounce_buf_read(data) &&
++		    !meson_mmc_get_next_command(cmd)) {
++			meson_mmc_request_done(host->mmc, cmd->mrq);
++			return IRQ_HANDLED;
++		}
++
+ 		return IRQ_WAKE_THREAD;
+ 	}
+ 

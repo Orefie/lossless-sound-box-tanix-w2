@@ -1,0 +1,28 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Orefie <orefie@users.noreply.github.com>
+Date: Wed, 30 Dec 2026 11:26:38 +0100
+Subject: [PATCH] wifi: mac80211: count software keys again after a resume
+
+---
+ net/mac80211/key.c | 8 +++++++-
+ 1 file changed, 7 insertions(+), 1 deletion(-)
+
+diff --git a/net/mac80211/key.c b/net/mac80211/key.c
+index 04c8809..efb7779 100644
+--- a/net/mac80211/key.c
++++ b/net/mac80211/key.c
+@@ -987,7 +987,13 @@ void ieee80211_reenable_keys(struct ieee80211_sub_if_data *sdata)
+ 
+ 	if (ieee80211_sdata_running(sdata)) {
+ 		list_for_each_entry(key, &sdata->key_list, list) {
+-			if (!(key->flags & KEY_FLAG_TAINTED))
++			/*
++			 * For a tainted key, ieee80211_key_enable_hw_accel()
++			 * only counts it if it was in hardware: count the
++			 * software ones here, key removal will uncount them.
++			 */
++			if (!(key->flags & KEY_FLAG_TAINTED) ||
++			    !(key->flags & KEY_FLAG_UPLOADED_TO_HARDWARE))
+ 				increment_tailroom_need_count(sdata);
+ 			ieee80211_key_enable_hw_accel(key);
+ 		}

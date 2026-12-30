@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Orefie
+# LOSSLESS SOUND BOX — enceinte / DAC USB : nom de carte fixe (USBDAC) et
+# lancement de squeezelite@usb au branchement. L'arrêt au débranchement vient de
+# BindsTo=dev-lsb_usb_dac.device (squeezelite@usb.service.d/hotplug.conf).
+ACTION!="remove", SUBSYSTEM=="sound", KERNEL=="card*", SUBSYSTEMS=="usb", ATTR{id}="USBDAC"
+ACTION!="remove", SUBSYSTEM=="sound", KERNEL=="controlC*", SUBSYSTEMS=="usb", SYMLINK+="lsb_usb_dac", TAG+="systemd", ENV{SYSTEMD_WANTS}+="squeezelite@usb.service"

@@ -1,0 +1,6 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Orefie
+# Ouvre la fenêtre d'appairage Bluetooth (fermée le reste du temps)
+systemctl kill -s USR1 --kill-whom=main lsb-bt.service &&
+    echo "Appairage ouvert : chercher la box dans les réglages Bluetooth de l'appareil"

@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<!-- Copyright (C) 2026 Orefie -->
+<extension>
+	<id>6f0c1c52-7f0e-4b52-9d1e-2f3c5b1a7e40</id>
+	<name>PLUGIN_LSBGARDE</name>
+	<description>PLUGIN_LSBGARDE_DESC</description>
+	<creator>LOSSLESS SOUND BOX</creator>
+	<module>Plugins::LSBGarde::Plugin</module>
+	<importmodule>Plugins::LSBGarde::Plugin</importmodule>
+	<version>1.0.0</version>
+	<category>tools</category>
+	<defaultState>enabled</defaultState>
+	<type>2</type>
+	<targetApplication>
+		<id>Lyrion Music Server</id>
+		<minVersion>8.0</minVersion>
+		<maxVersion>*</maxVersion>
+	</targetApplication>
+</extension>

@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Orefie
+[Unit]
+Description=LOSSLESS SOUND BOX — installation sur l'eMMC (lancée par le bouton de la page)
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /usr/local/lib/lsb-installeur/lsb-emmc.sh --effacer
+StandardOutput=truncate:/run/lsb-emmc.log
+StandardError=inherit

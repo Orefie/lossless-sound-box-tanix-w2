@@ -1,0 +1,7 @@
+PLUGIN_LSBGARDE
+	EN	LSB library guard
+	FR	LSB : garde de la bibliothèque
+
+PLUGIN_LSBGARDE_DESC
+	EN	Keeps the library intact while the NAS is unreachable
+	FR	Ne touche pas à la bibliothèque quand le NAS est injoignable

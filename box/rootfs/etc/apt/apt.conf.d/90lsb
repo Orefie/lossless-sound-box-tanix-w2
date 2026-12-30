@@ -1,0 +1,6 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Copyright (C) 2026 Orefie
+// LOSSLESS SOUND BOX — strict nécessaire
+APT::Install-Recommends "false";
+APT::Install-Suggests "false";
+Acquire::Languages "none";

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<!-- Copyright (C) 2026 Orefie -->
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101418">
+<title>LOSSLESS SOUND BOX — préparer le téléphone</title>
+<!-- Servie en HTTP (port 9080, sans clé) : avant le certificat, le téléphone ne
+     peut pas encore ouvrir la page HTTPS sans alerte. -->
+<style>
+  :root { --bg: #101418; --panel: #1E252C; --text: #F2F2F2; --dim: #9AA3AD; --accent: #3FA7F5; --key: #3A434C; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--text);
+         font: 18px/1.45 system-ui, sans-serif; display: flex; justify-content: center; }
+  main { width: 100%; max-width: 480px; padding: 24px 16px; }
+  h1 { font-size: 20px; letter-spacing: .08em; text-align: center; margin: 8px 0 24px; }
+  section { background: var(--panel); border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+  h2 { font-size: 18px; margin: 0 0 12px; color: var(--accent); }
+  p, ol { margin: 0 0 12px; }
+  ol { padding-left: 22px; }
+  li { margin-bottom: 6px; }
+  .dim { color: var(--dim); font-size: 16px; }
+  a.btn { display: block; text-align: center; text-decoration: none; color: var(--text);
+          background: var(--accent); border-radius: 12px; padding: 16px; }
+  a.quiet { background: var(--key); }
+</style>
+</head>
+<body>
+<main>
+  <h1>LOSSLESS SOUND BOX</h1>
+
+  <section>
+    <h2>1. Le certificat de la box</h2>
+    <p>Une seule fois par téléphone : il permet d'ouvrir la page de la box en toute sécurité.</p>
+    <a class="btn" href="/lsb-ca.crt" download="lsb-ca.crt">Télécharger le certificat</a>
+  </section>
+
+  <section>
+    <h2>2. L'installer</h2>
+    <ol>
+      <li>Paramètres → <b>Sécurité et confidentialité</b></li>
+      <li><b>Plus de paramètres de sécurité</b> → <b>Chiffrement et identifiants</b></li>
+      <li><b>Installer un certificat</b> → <b>Certificat CA</b></li>
+      <li>« Installer quand même », puis choisir <b>lsb-ca.crt</b> dans Téléchargements</li>
+    </ol>
+    <p class="dim">Les noms des menus varient un peu selon les téléphones : chercher « certificat » dans les Paramètres.</p>
+  </section>
+
+  <section>
+    <h2>3. Ouvrir la page de la box</h2>
+    <a class="btn quiet" id="go" href="#">Ouvrir</a>
+  </section>
+</main>
+<script>
+  document.getElementById('go').href = 'https://' + location.hostname + '/';
+</script>
+</body>
+</html>

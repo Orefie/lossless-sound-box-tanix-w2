@@ -1,0 +1,34 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Orefie
+[Unit]
+Description=Squeezelite — sortie %i
+Documentation=man:squeezelite(1)
+After=network-online.target sound.target lsb-audio.service lyrionmusicserver.service
+Wants=network-online.target
+
+[Service]
+# /etc/squeezelite/%i.conf définit NAME, DEVICE, MAC, RATES, EXTRA
+EnvironmentFile=/etc/squeezelite/%i.conf
+# LMS de la box, ou celui d'une autre LSB (lecteur seul)
+Environment=LMS_HOST=127.0.0.1
+EnvironmentFile=-/etc/default/lsb-box
+User=squeezelite
+Group=audio
+# Priorité temps réel pour le thread de sortie (-p)
+AmbientCapabilities=CAP_SYS_NICE
+LimitRTPRIO=95
+# Pas de LimitMEMLOCK=infinity : Squeezelite verrouillait alors ~300 Mo par
+# instance (bibliothèques FFmpeg comprises), sans bénéfice en l'absence de swap.
+# -C 5 : libère la carte son après 5 s d'inactivité (cohabitation AirPlay/UPnP)
+# -s : serveur LMS ; -m : MAC propre à chaque instance (sinon LMS les confond)
+# Contrôles de volume factices (-V LSB_HDMI) recréés au besoin
+# avant chaque démarrage (en root, « + ») : s'ils manquaient, Squeezelite
+# repasserait SANS PRÉVENIR en volume logiciel (fin du bit-perfect).
+ExecStartPre=+/usr/bin/python3 /usr/local/lib/lsb/lsb-dummy-volume.py LSB LSB_HDMI
+ExecStart=/usr/bin/squeezelite -n ${NAME} -o ${DEVICE} -m ${MAC} -s ${LMS_HOST} \
+    -r ${RATES} -C 5 -p 45 $EXTRA
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

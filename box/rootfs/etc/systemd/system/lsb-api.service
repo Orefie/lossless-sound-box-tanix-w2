@@ -1,0 +1,33 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Orefie
+[Unit]
+Description=LOSSLESS SOUND BOX — API de réglages (écran de façade)
+After=network.target lsb-bt.service
+
+[Service]
+# pages autorisées à afficher la page web (Home Assistant)
+EnvironmentFile=-/etc/default/lsb-api
+# certificat HTTPS (autorité de la box, IP) : refait si besoin ; « + » : hors
+# des protections ci-dessous, il écrit dans /etc/lsb/tls
+ExecStartPre=+/usr/local/lib/lsb/lsb-cert.sh
+ExecStart=/usr/bin/python3 /usr/local/lib/lsb/lsb-api.py
+Restart=on-failure
+RestartSec=5
+# /var/lib/lsb : réglages audio pour lsb-cec, téléphones associés (clients.json)
+StateDirectory=lsb
+# /var/cache/lsb/logos : logos des radios convertis pour l'écran
+CacheDirectory=lsb
+# /run/lsb-api : code d'association affiché en façade
+RuntimeDirectory=lsb-api
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+# ports 80 et 443 : page web pour les téléphones
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+# AF_NETLINK : iw (signal Wi-Fi)
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+
+[Install]
+WantedBy=multi-user.target

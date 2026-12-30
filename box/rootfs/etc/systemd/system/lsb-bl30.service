@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Orefie
+[Unit]
+Description=LSB : corrections du BL30 en RAM (réveil par le câble, horloge des touches)
+After=systemd-modules-load.service
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/lsb-bl30
+[Install]
+WantedBy=multi-user.target

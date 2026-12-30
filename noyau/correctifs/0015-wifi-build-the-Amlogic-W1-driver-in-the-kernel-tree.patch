@@ -1,0 +1,252 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Orefie <orefie@users.noreply.github.com>
+Date: Wed, 30 Dec 2026 13:30:00 +0100
+Subject: [PATCH] wifi: build the Amlogic W1 driver in the kernel tree
+
+The driver and sdio_bt come from Orefie/aml-w1-linux-6.x (commit in
+noyau/w1.commit), copied by compiler.sh before this patch. Added here: Kconfig,
+Makefiles and three read-only module parameters used by lsb-veille.
+
+---
+diff -ruN a/drivers/net/wireless/Kconfig b/drivers/net/wireless/Kconfig
+--- a/drivers/net/wireless/Kconfig
++++ b/drivers/net/wireless/Kconfig
+@@ -19,6 +19,7 @@
+ if WLAN
+ 
+ source "drivers/net/wireless/admtek/Kconfig"
++source "drivers/net/wireless/aml_w1/Kconfig"
+ source "drivers/net/wireless/ath/Kconfig"
+ source "drivers/net/wireless/atmel/Kconfig"
+ source "drivers/net/wireless/broadcom/Kconfig"
+diff -ruN a/drivers/net/wireless/Makefile b/drivers/net/wireless/Makefile
+--- a/drivers/net/wireless/Makefile
++++ b/drivers/net/wireless/Makefile
+@@ -23,3 +23,4 @@
+ obj-$(CONFIG_WLAN_VENDOR_ZYDAS) += zydas/
+ 
+ obj-$(CONFIG_WLAN) += virtual/
++obj-$(CONFIG_AML_W1) += aml_w1/
+diff -ruN a/drivers/net/wireless/aml_w1/Kconfig b/drivers/net/wireless/aml_w1/Kconfig
+--- a/drivers/net/wireless/aml_w1/Kconfig
++++ b/drivers/net/wireless/aml_w1/Kconfig
+@@ -0,0 +1,9 @@
++# SPDX-License-Identifier: GPL-2.0
++config AML_W1
++	tristate "Amlogic W1 (W155S1) Wi-Fi/Bluetooth SDIO combo support"
++	depends on ARM64 && MMC && CFG80211 && MAC80211
++	default m if ARCH_MESON
++	help
++	  Amlogic W1 (W150S1/W155S1) SDIO Wi-Fi + Bluetooth combo.
++	  Builds aml_sdio (SDIO transport), aml_w1_mac80211 (Wi-Fi) and
++	  sdio_bt (Bluetooth SDIO channel). Firmware: aml/w1_wifi_fw.bin.
+diff -ruN a/drivers/net/wireless/aml_w1/Makefile b/drivers/net/wireless/aml_w1/Makefile
+--- a/drivers/net/wireless/aml_w1/Makefile
++++ b/drivers/net/wireless/aml_w1/Makefile
+@@ -0,0 +1,2 @@
++# SPDX-License-Identifier: GPL-2.0
++obj-$(CONFIG_AML_W1) += vmac/ mac80211/ bt/
+diff -ruN a/drivers/net/wireless/aml_w1/bt/Makefile b/drivers/net/wireless/aml_w1/bt/Makefile
+--- a/drivers/net/wireless/aml_w1/bt/Makefile
++++ b/drivers/net/wireless/aml_w1/bt/Makefile
+@@ -1,20 +1,7 @@
+ # SPDX-License-Identifier: GPL-2.0
+-# Amlogic W1 Bluetooth SDIO channel: powers the Bluetooth side of the chip.
+-# Build ../vmac first and pass its Module.symvers in KBUILD_EXTRA_SYMBOLS.
++# Amlogic W1 Bluetooth SDIO channel
+ 
+-ifneq ($(KERNELRELEASE),)
+-
+-obj-m += sdio_bt.o
+-sdio_bt-objs := bt_hal_plateform.o
++obj-$(CONFIG_AML_W1) += sdio_bt.o
++sdio_bt-y := bt_hal_plateform.o
+ 
+ ccflags-y += -I$(src) -I$(src)/../common
+-
+-else
+-
+-default modules:
+-	$(MAKE) -C $(KERNEL_SRC) M=$(CURDIR) modules
+-
+-clean:
+-	$(MAKE) -C $(KERNEL_SRC) M=$(CURDIR) clean
+-
+-endif
+diff -ruN a/drivers/net/wireless/aml_w1/mac80211/Makefile b/drivers/net/wireless/aml_w1/mac80211/Makefile
+--- a/drivers/net/wireless/aml_w1/mac80211/Makefile
++++ b/drivers/net/wireless/aml_w1/mac80211/Makefile
+@@ -1,26 +1,8 @@
+-ifeq ($(ARCH),)
+-ARCH ?= arm64
+-endif
+-ifeq ($(ARCH),arm64)
+-SYSTEM_TYPE = SYSTEM64
+-else
+-SYSTEM_TYPE = SYSTEM32
+-endif
+-
+-M ?= $(shell pwd)
+-ifneq ($(KERNEL_SRC),)
+-CUR_DIR := $(KERNEL_SRC)/$(M)
+-else
+-CUR_DIR := $(M)
+-endif
+-
+-ifneq ($(KERNELRELEASE),)
+-
+-obj-m += aml_w1_mac80211.o
+-aml_w1_mac80211-objs := w1_mac80211.o w1_sdio.o w1_hal.o w1_tx.o w1_rx.o w1_txdesc.o w1_keys.o
+-
++# SPDX-License-Identifier: GPL-2.0+
++obj-$(CONFIG_AML_W1) += aml_w1_mac80211.o
++aml_w1_mac80211-y := w1_mac80211.o w1_sdio.o w1_hal.o w1_tx.o w1_rx.o w1_txdesc.o w1_keys.o
+ ccflags-y += -I$(src) -I$(src)/../vmac -I$(src)/../common
+-ccflags-y += -D$(SYSTEM_TYPE)
++ccflags-y += -DSYSTEM64
+ ccflags-y += -DHAL_FPGA_VER -DPROJECT_W1 -DSDIO_BUILD_IN -DCONFIG_SDIO_IF -DFPGA
+ ccflags-y += -DWITH_RF -DRF_T9026 -DUSE_T902X_RF -DFW_RF_CALIBRATION
+ ccflags-y += -DSRAM_CONCURRENT -DCONFIG_CONCURRENT_MODE -DCONFIG_MAC_SUPPORT
+@@ -33,14 +15,3 @@
+ ccflags-y += -Wno-misleading-indentation -Wno-unused-but-set-variable
+ ccflags-y += -Wno-extra-tokens -Wno-unused-label -Wno-macro-redefined
+ ccflags-y += -Wno-unused-function -Wno-unused-variable -Wno-format
+-
+-else
+-
+-default modules:
+-	$(MAKE) -C $(KERNEL_SRC) M=$(M) ARCH=$(ARCH) $(if $(CROSS_COMPILE),CROSS_COMPILE=$(CROSS_COMPILE)) modules
+-
+-clean:
+-	rm -rf *.o *~ core .depend .*.cmd *.ko *.mod.c *.order *.symvers
+-	rm -f ../vmac/print_version.c
+-
+-endif
+diff -ruN a/drivers/net/wireless/aml_w1/mac80211/w1_keys.c b/drivers/net/wireless/aml_w1/mac80211/w1_keys.c
+--- a/drivers/net/wireless/aml_w1/mac80211/w1_keys.c
++++ b/drivers/net/wireless/aml_w1/mac80211/w1_keys.c
+@@ -14,6 +14,21 @@
+ #include "wifi_hal_com.h"
+ #include "wifi_mac_tx_reg.h"
+ 
++static int lsb_cles_puce_get(char *buf, const struct kernel_param *kp)
++{
++	int i, n = 0;
++
++	for (i = 0; w1_global && i < W1_MAX_KEYS; i++)
++		n += w1_global->key_table[i].used &&
++		     w1_global->key_table[i].pairwise;
++	return sysfs_emit(buf, "%d\n", n);
++}
++static const struct kernel_param_ops lsb_cles_puce_ops = {
++	.get = lsb_cles_puce_get,
++};
++module_param_cb(lsb_cles_puce, &lsb_cles_puce_ops, NULL, 0444);
++MODULE_PARM_DESC(lsb_cles_puce, "Pairwise keys held by the chip");
++
+ u8 w1_cipher_to_encrypt_type(u32 cipher)
+ {
+ 	switch (cipher) {
+diff -ruN a/drivers/net/wireless/aml_w1/mac80211/w1_mac80211.c b/drivers/net/wireless/aml_w1/mac80211/w1_mac80211.c
+--- a/drivers/net/wireless/aml_w1/mac80211/w1_mac80211.c
++++ b/drivers/net/wireless/aml_w1/mac80211/w1_mac80211.c
+@@ -249,6 +249,7 @@
+ static unsigned int restarts;
+ module_param(restarts, uint, 0444);
+ MODULE_PARM_DESC(restarts, "Chip restarts since the driver was loaded");
++module_param_named(lsb_relances, restarts, uint, 0444);
+ 
+ /* The chip gives the frames back, but none of them gets through.  An AP that is
+  * off or too far away looks the same, so also require that it is still heard, at
+diff -ruN a/drivers/net/wireless/aml_w1/mac80211/w1_sdio.c b/drivers/net/wireless/aml_w1/mac80211/w1_sdio.c
+--- a/drivers/net/wireless/aml_w1/mac80211/w1_sdio.c
++++ b/drivers/net/wireless/aml_w1/mac80211/w1_sdio.c
+@@ -28,6 +28,7 @@
+ #include "chip_intf_reg.h"
+ #include "w1_sdio_bus_ops.h"
+ 
++#include <linux/unaligned.h>
+ #define W1_WIFI_FW_NAME "aml/w1_wifi_fw.bin"
+ #define W1_WIFI_FW_SIZE (ICCM_ALL_LEN + DCCM_LEN)
+ 
+@@ -527,6 +528,13 @@
+ 	}
+ }
+ 
++/* DCCM 0x8c2c: length of the wake pulse, set in our patched firmware */
++#define LSB_REVEIL_POS (ICCM_ALL_LEN + 0x8c2c)
++#define LSB_REVEIL_VAL 0x0004b537
++static bool lsb_reveil;
++module_param(lsb_reveil, bool, 0444);
++MODULE_PARM_DESC(lsb_reveil, "Firmware able to wake the box on a magic packet");
++
+ static int w1_download_firmware(struct w1_dev *w1)
+ {
+ 	struct hw_interface *hif = w1->hif;
+@@ -551,6 +559,7 @@
+ 		ret = -EINVAL;
+ 		goto out;
+ 	}
++	lsb_reveil = get_unaligned_le32(fw->data + LSB_REVEIL_POS) == LSB_REVEIL_VAL;
+ 	zero_buf = kzalloc(SRAM_LEN, GFP_KERNEL);
+ 	if (!zero_buf) {
+ 		ret = -ENOMEM;
+diff -ruN a/drivers/net/wireless/aml_w1/vmac/Makefile b/drivers/net/wireless/aml_w1/vmac/Makefile
+--- a/drivers/net/wireless/aml_w1/vmac/Makefile
++++ b/drivers/net/wireless/aml_w1/vmac/Makefile
+@@ -1,33 +1,8 @@
+ # SPDX-License-Identifier: GPL-2.0+
+-# Amlogic W1 shared SDIO/PMU bus module (used by W1 Bluetooth and W1 WiFi).
+-
+-ifeq ($(ARCH),)
+-ARCH ?= arm64
+-endif
+-ifeq ($(ARCH),arm64)
+-SYSTEM_TYPE = SYSTEM64
+-else
+-SYSTEM_TYPE = SYSTEM32
+-endif
+-
+-M ?= $(shell pwd)
+-ifneq ($(KERNEL_SRC),)
+-ifneq ($(filter /%,$(M)),)
+-CUR_DIR := $(M)
+-else
+-CUR_DIR := $(KERNEL_SRC)/$(M)
+-endif
+-else
+-CUR_DIR := $(M)
+-endif
+-
+-ifneq ($(KERNELRELEASE),)
+-
+-obj-m += aml_sdio.o
+-aml_sdio-objs += w1_sdio/w1_sdio.o wifi_dt.o
+-
++obj-$(CONFIG_AML_W1) += aml_sdio.o
++aml_sdio-y := w1_sdio/w1_sdio.o wifi_dt.o
+ ccflags-y += -I$(src) -I$(src)/../common
+-ccflags-y += -D$(SYSTEM_TYPE)
++ccflags-y += -DSYSTEM64
+ ccflags-y += -Wno-enum-conversion -Wno-strict-prototypes
+ ccflags-y += -Wno-implicit-function-declaration -Wno-int-conversion
+ ccflags-y += -Wno-misleading-indentation -Wno-unused-but-set-variable
+@@ -41,16 +16,5 @@
+ ccflags-y += -DCONFIG_SDIO_IF -DFPGA -DWITH_RF -DRF_T9026 -DCONFIG_MAC_SUPPORT
+ ccflags-y += -DWIFIMAC_PATH=\"/storage/.config/wifimac.txt\" -DWIFI_CAPTURE
+ ccflags-y += -DUSE_T902X_RF -DCONFIG_AML_CFG80211 -DCONFIG_P2P -DCONFIG_WFD
+-KBUILD_CFLAGS_MODULE += -Wframe-larger-than=200000000
+-KBUILD_CFLAGS_MODULE += -Wlarger-than=20000000
+-
+-else
+-
+-default modules:
+-	$(MAKE) -C $(KERNEL_SRC) M=$(M) ARCH=$(ARCH) $(if $(CROSS_COMPILE),CROSS_COMPILE=$(CROSS_COMPILE)) modules
+-
+-clean:
+-	rm -rf *.o *~ core .depend *.cmd *.ko *.mod.c *.order *.symvers
+-	rm -rf ./w1_sdio/*.o ./w1_sdio/.*.cmd
+-
+-endif
++ccflags-y += -Wframe-larger-than=200000000
++ccflags-y += -Wlarger-than=20000000

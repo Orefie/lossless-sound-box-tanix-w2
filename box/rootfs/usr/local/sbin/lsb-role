@@ -1,0 +1,106 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Orefie
+# LOSSLESS SOUND BOX — rôle de la box : serveur (son propre LMS), lecteur (celui d'une autre LSB)
+# ou systeme (Debian nu : aucun service LSB, réglages audio de Debian ; restent le noyau, le Wi-Fi, le Bluetooth et lsb-veille).
+#   lsb-role                                          réapplique /etc/default/lsb-box, sans rien faire s'il est absent
+#   lsb-role --creer serveur NOM - [SORTIE] [VOLUME]
+#   lsb-role --creer lecteur NOM ADRESSE [SORTIE] [VOLUME]
+#   lsb-role --creer systeme NOM                      seulement à l'installation (RACINE)
+# SORTIE : HDMI, Optique, Jack ou USB. VOLUME en HDMI : ampli (son intact, réglé par CEC) ou box.
+# RACINE=/dossier : agit sur un système monté là (installation sur l'eMMC).
+set -eu
+R=${RACINE:-}
+BOX=$R/etc/default/lsb-box
+die() { echo "lsb-role : $*" >&2; exit 2; }
+lu() { [ ! -f "$BOX" ] || sed -n "s/^$1=//p" "$BOX"; }
+
+sc() { systemctl ${R:+--root="$R"} "$@" >/dev/null 2>&1; }
+
+if [ "${1:-} ${2:-}" = "--creer systeme" ]; then
+    [ -n "$R" ] || die "système seul : à choisir à l'installation"
+    # Gardés : lsb-audio (branchement des sorties, une seule fois), lsb-bl30 (réveil par le câble, horloge des touches), w1-wireless, bluetooth
+    for u in lsb-api lsb-config lsb-display lsb-ir lsb-cec lsb-bt lsb-output lsb-volume lsb-netsetup lsb-bouton lsb-tune \
+             lsb-temoin-wifi bluealsa bluealsa-aplay squeezelite@hdmi squeezelite@optique squeezelite@jack squeezelite@usb \
+             lyrionmusicserver; do
+        sc disable $u.service || true
+        ! sc is-enabled $u.service || die "$u n'a pas pu être éteint"
+    done
+    sc disable lsb-pochettes.timer || true
+    # branchements qui relancent des services LSB
+    rm -f "$R"/etc/udev/rules.d/90-lsb-hdmi-hotplug.rules "$R"/etc/udev/rules.d/90-lsb-usb-dac.rules "$R"/etc/udev/rules.d/90-lsb-usb-mount.rules
+    # son : ALSA garde et remet les réglages, comme sur toute Debian ; la puce est muette sans un premier branchement
+    rm -f "$R"/etc/udev/rules.d/90-alsa-restore.rules "$R"/etc/asound.conf
+    mkdir -p "$R"/etc/systemd/system/lsb-audio.service.d
+    cat > "$R"/etc/systemd/system/lsb-audio.service.d/systeme.conf <<'FIN'
+# Debian seul : branchement des sorties au premier démarrage seulement, puis ALSA s'en charge
+[Unit]
+ConditionPathExists=!/var/lib/alsa/lsb-branchement
+After=alsa-restore.service
+[Service]
+Environment=VOLUME_FACTICE=0
+ExecStartPost=/bin/sh -c '[ -d /proc/asound/LSB ] && alsactl store && touch /var/lib/alsa/lsb-branchement'
+FIN
+    exit 0
+fi
+
+SORTIE=
+if [ "${1:-}" = --creer ]; then
+    ROLE=${2:-} NOM=${3:-} LMS=${4:-} SORTIE=${5:-} VOLUME=${6:-}
+    echo "$NOM" | grep -qxE '[A-Za-z0-9][A-Za-z0-9 -]{0,14}' || die "nom refusé : $NOM"
+    case $ROLE in
+        serveur) LMS=127.0.0.1 ;;
+        lecteur)
+            [ "$(echo "$NOM" | tr a-z A-Z)" != LSB ] || die "« LSB » est réservé à la box serveur"
+            echo "$LMS" | grep -qxE '[0-9]{1,3}(\.[0-9]{1,3}){3}' || die "adresse refusée : $LMS" ;;
+        *) die "rôle inconnu : $ROLE" ;;
+    esac
+    case $SORTIE in ''|HDMI|Optique|Jack|USB) ;; *) die "sortie inconnue : $SORTIE" ;; esac
+    [ -n "$VOLUME" ] || VOLUME=$(lu LSB_VOLUME)
+    case ${VOLUME:=ampli} in ampli|box) ;; *) die "volume inconnu : $VOLUME" ;; esac
+    # Fin de l'adresse du câble : deux box n'ont jamais les mêmes lecteurs. Gardée ensuite.
+    MAC=$(lu LSB_MAC)
+    [ -n "$MAC" ] || MAC=02:4c:53:$(cut -d: -f5,6 /sys/class/net/eth0/address)
+    echo "$MAC" | grep -qxE '02:4c:53(:[0-9a-f]{2}){2}' || die "adresse du câble illisible"
+    mkdir -p "$R/etc/default"
+    printf 'LSB_NOM="%s"\nLSB_MAC=%s\nLMS_HOST=%s\nLSB_VOLUME=%s\n' "$NOM" "$MAC" "$LMS" "$VOLUME" > "$BOX.new"
+    mv "$BOX.new" "$BOX"
+elif [ $# != 0 ]; then
+    die "option inconnue : $1"
+fi
+[ -f "$BOX" ] || exit 0
+. "$BOX"
+VU='02:4c:53:[0-9a-f]\{2\}:[0-9a-f]\{2\}'
+
+# Fiches des sorties : nom, adresse, volume du HDMI
+for f in "$R"/etc/squeezelite/*.conf; do
+    [ -f "$f" ] || continue
+    sed -i -e "/^NAME=/ s/\"[^\"]* \([A-Za-z]*\)\"/\"$LSB_NOM \1\"/" -e "/^MAC=/ s/$VU/$LSB_MAC/" "$f"
+done
+f=$R/etc/squeezelite/hdmi.conf
+if [ -f "$f" ]; then
+    sed -i '/^EXTRA=/ s/ -O hw:CARD=LSB -V LSB_HDMI//' "$f"
+    [ "${LSB_VOLUME:-ampli}" = box ] || sed -i '/^EXTRA=/ s/"$/ -O hw:CARD=LSB -V LSB_HDMI"/' "$f"
+fi
+f=$R/etc/default/lsb-cec
+if [ -f "$f" ]; then
+    [ "${LSB_VOLUME:-ampli}" = box ] && V=0 || V=1
+    sed -i -e "/^CEC_\(VOL_\)\?PLAYERS\?=/ s/$VU/$LSB_MAC/g" -e "s/^CEC_VOLUME=.*/CEC_VOLUME=$V/" "$f"
+fi
+f=$R/etc/default/lsb-bt
+[ ! -f "$f" ] || sed -i "s/^BT_NAME=.*/BT_NAME=\"$LSB_NOM\"/" "$f"
+
+# Sortie en service au départ
+case $SORTIE in HDMI) N=01 ;; USB) N=02 ;; Jack) N=03 ;; Optique) N=04 ;; *) N= ;; esac
+if [ -n "$N" ]; then mkdir -p "$R/var/lib/lsb"; printf '%s:%s' "$LSB_MAC" "$N" > "$R/var/lib/lsb/output"; fi
+
+# LMS : présent sur toutes les box, éteint sur un lecteur
+if [ "$LMS_HOST" != 127.0.0.1 ]; then
+    sc disable lsb-pochettes.timer lyrionmusicserver.service || true
+    sc mask lyrionmusicserver.service || die "LMS n'a pas pu être éteint"
+    rm -f "$R/etc/udev/rules.d/90-lsb-usb-mount.rules"     # clés USB : montées pour LMS seulement
+fi
+# Clé de l'écran de façade, propre à la box
+if [ ! -s "$R/etc/lsb/api.key" ]; then
+    (umask 077; mkdir -p "$R/etc/lsb"; head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n' > "$R/etc/lsb/api.key"; echo >> "$R/etc/lsb/api.key")
+fi

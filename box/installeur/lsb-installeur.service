@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Orefie
+[Unit]
+Description=LOSSLESS SOUND BOX — page d'installation
+After=NetworkManager.service
+
+[Service]
+ExecStart=/usr/bin/python3 /usr/local/lib/lsb-installeur/lsb-installeur.py
+Restart=always
+RestartSec=3
+StateDirectory=lsb-installeur
+# aucun accès aux disques, seulement l'afficheur et le texte à la télé
+DevicePolicy=closed
+DeviceAllow=/dev/gpiochip0 rw
+DeviceAllow=/dev/tty1 rw
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=lsb-installation.target

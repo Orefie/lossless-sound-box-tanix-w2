@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Orefie
+# Paquets Debian de l'image, et pourquoi. Le reste vient de leurs dépendances ou d'install.sh.
+# --- système
+init systemd-sysv libpam-systemd dbus udev kmod apt
+iproute2 procps less nano
+locales tzdata ca-certificates
+initramfs-tools u-boot-tools xz-utils      # noyau et démarrage
+fdisk dosfstools e2fsprogs rsync           # copie de la clé vers l'eMMC
+watchdog fake-hwclock chrony logrotate     # box bloquée, heure sans pile, journaux de LMS
+# --- réseau
+network-manager wpasupplicant wireless-regdb iw rfkill ethtool iputils-ping
+dnsmasq-base iptables                      # point d'accès LSB-Setup
+openssh-server openssl curl
+cifs-utils                                 # NAS
+# --- son et services
+alsa-utils squeezelite bluez
+python3 python3-yaml python3-libgpiod

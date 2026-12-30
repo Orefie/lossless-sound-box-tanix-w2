@@ -1,0 +1,88 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later */
+/* Copyright (C) 2026 Orefie */
+/* LOSSLESS SOUND BOX — page Paramètres : couleurs de l'écran, téléphone et PC */
+@font-face { font-family: Montserrat; src: url(fonts/Montserrat-Medium.ttf); font-weight: 500; }
+@font-face { font-family: Montserrat; src: url(fonts/Montserrat-SemiBold.ttf); font-weight: 600; }
+:root { --bg: #101418; --panel: #1E252C; --text: #F2F2F2; --dim: #9AA3AD; --accent: #3FA7F5;
+        --warn: #F0A030; --err: #FF8078; --key: #3A434C; color-scheme: dark; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 500 16px/1.45 Montserrat, system-ui, sans-serif; }
+main { max-width: 1040px; margin: 0 auto; padding: 16px; }
+header { display: flex; align-items: center; justify-content: space-between; min-height: 48px; margin-bottom: 16px; }
+h1 { font-size: 16px; letter-spacing: .08em; margin: 0; }
+h2 { font-size: 18px; margin: 0 0 16px; color: var(--accent); }
+section, form { background: var(--panel); border-radius: 12px; padding: 20px; }
+form { max-width: 440px; margin: 0 auto; }
+form.sub { max-width: none; padding: 0; margin: 12px 0; }
+section > p { margin: 0 0 12px; }
+section > .dim { margin: 12px 0; }
+ul + button { margin-top: 12px; }
+#first b, #done b { display: inline; font-size: inherit; letter-spacing: 0; margin: 0; }
+#first p:last-child, #done p:last-child { margin: 0; }
+#done ol { margin: 0 0 12px; padding-left: 22px; }
+#job { position: sticky; top: 8px; z-index: 1; background: var(--panel); margin-bottom: 16px; }
+#job p { margin: 0 0 12px; }
+#job p:last-child, #job-row[hidden] { margin: 0; }
+#home { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+#home a { display: grid; grid-template-columns: 1fr auto; align-items: center; min-height: 80px; padding: 12px 20px;
+          background: var(--panel); border-radius: 12px; color: var(--text); text-decoration: none; }
+#home a::after { content: "›"; grid-area: 1 / 2 / 3; font-size: 28px; color: var(--dim); }
+#home b { font-weight: 600; font-size: 18px; }
+#home small { color: var(--dim); font-size: 14px; overflow-wrap: anywhere; }
+#home small.warn { color: var(--warn); }
+#back { font-size: 36px; line-height: 48px; width: 48px; margin-left: -12px; text-align: center; color: var(--text); text-decoration: none; }
+#title { flex: 1; outline: none; }
+#title.sub { font-size: 20px; letter-spacing: 0; }
+progress { width: 100%; height: 8px; margin: 0 0 12px; accent-color: var(--accent); }
+.page { columns: 2 340px; column-gap: 16px; }
+#all section { break-inside: avoid; margin-bottom: 16px; }
+summary { min-height: 48px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; font-weight: 600; }
+summary::after { content: "›"; font-size: 24px; color: var(--dim); }
+details[open] summary::after { transform: rotate(90deg); }
+label { display: block; margin-bottom: 16px; }
+textarea { resize: vertical; padding: 12px !important; font: 14px/1.4 monospace !important; }
+input, select, textarea { display: block; width: 100%; margin-top: 6px; min-height: 48px; font: inherit; color: var(--text);
+                background: var(--key); border: 0; border-radius: 8px; padding: 0 12px; }
+input[type=range] { padding: 0; background: none; accent-color: var(--accent); min-height: 36px; margin: 0; }
+.line { display: grid; grid-template-columns: 1fr auto; }
+.line input { grid-column: 1 / 3; }
+output { font-weight: 600; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.pair label:last-child, #keys { margin-bottom: 0; }
+.check { display: flex; align-items: center; gap: 12px; min-height: 48px; margin: 0; }
+.check input { width: 24px; min-height: 24px; margin: 0; accent-color: var(--accent); }
+.key { display: grid; grid-template-columns: 104px 1fr; align-items: center; gap: 8px; margin-bottom: 8px; }
+.key select { margin: 0; min-width: 0; }
+button { font: inherit; font-weight: 600; color: #0B1116; background: var(--accent); border: 0; border-radius: 8px;
+         min-height: 48px; padding: 8px 16px; width: 100%; cursor: pointer; }
+button.quiet { background: var(--key); color: var(--text); }
+button.sure { background: var(--warn); color: #0B1116; }
+.secret { position: relative; display: block; margin-top: 6px; }
+.secret input { margin: 0; padding-right: 56px; }
+.secret button { position: absolute; right: 0; top: 0; width: 48px; height: 48px; margin: 0; padding: 12px; background: none; }
+.secret svg { display: block; width: 24px; height: 24px; fill: none; stroke: var(--text); stroke-width: 2; stroke-linecap: round; }
+.secret button[aria-pressed=true] .bar { display: none; }
+button:disabled { opacity: .5; cursor: default; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+button + button, .row + button { margin-top: 12px; }
+.row + label { margin-top: 16px; }
+header button, li button { width: auto; }
+.row { display: flex; gap: 8px; }
+.row button { margin: 0; padding: 8px 4px; flex: 1; font-size: 15px; }
+ul { list-style: none; margin: 12px 0 0; padding: 0; }
+li { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--key); }
+li span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+li small, .dim { color: var(--dim); font-size: 14px; }
+li small { display: block; }
+li.none { color: var(--dim); }
+dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; margin: 0 0 16px; }
+dt { color: var(--dim); }
+dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
+.ask { border: 2px solid var(--warn); border-radius: 8px; padding: 12px; margin-bottom: 12px; }
+.ask b { font-size: 24px; letter-spacing: .1em; display: block; margin: 4px 0 12px; }
+.err { color: var(--err); margin: 12px 0 0; }
+.err:empty { display: none; }
+#toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--text); color: var(--bg);
+         padding: 12px 20px; border-radius: 8px; max-width: calc(100% - 32px); }
+.signature { text-align: center; margin: 24px 0 8px; }

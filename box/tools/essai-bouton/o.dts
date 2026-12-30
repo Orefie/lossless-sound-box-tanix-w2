@@ -1,0 +1,37 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Copyright (C) 2026 Orefie
+/dts-v1/;
+/plugin/;
+/* Bouton du jack, voie 0 du convertisseur. À 1,2 MHz (fixé par meson_saradc) le
+ * convertisseur du S905W2 donne des valeurs fausses ; juste à 94 kHz. L'horloge
+ * « facteur 1 » transmet marche/arrêt mais pas la vitesse : le pilote ne peut
+ * plus l'accélérer, assigned-clock-rates décide. */
+&{/} {
+	saradc_lent: clock-saradc {
+		compatible = "fixed-factor-clock";
+		#clock-cells = <0>;
+		clocks = <&clkc_periphs CLK_SARADC>;
+		clock-div = <1>;
+		clock-mult = <1>;
+	};
+	bouton-jack {
+		compatible = "adc-keys";
+		io-channels = <&saradc 0>;
+		io-channel-names = "buttons";
+		keyup-threshold-microvolt = <1800000>;
+		poll-interval = <100>;
+		button-setup {
+			label = "Bouton du jack";
+			linux,code = <141>;	/* KEY_SETUP */
+			press-threshold-microvolt = <10000>;
+		};
+	};
+};
+&saradc {
+	clocks = <&xtal>, <&clkc_periphs CLK_SAR_ADC>, <&saradc_lent>, <&clkc_periphs CLK_SARADC_SEL>;
+	assigned-clocks = <&clkc_periphs CLK_SARADC_SEL>, <&clkc_periphs CLK_SARADC>;
+	assigned-clock-parents = <&xtal>, <0>;
+	assigned-clock-rates = <0>, <93750>;
+	vref-supply = <&vddio_ao1v8>;
+	status = "okay";
+};

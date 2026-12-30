@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Orefie
+# LOSSLESS SOUND BOX — API et page web (lsb-api)
+# Relire après modification : systemctl restart lsb-api
+
+# Adresses autorisées à afficher la page web dans un cadre, séparées par des
+# espaces. Rien à ajouter pour Home Assistant : l'intégration LSB relaie la page.
+LSB_FRAME_ANCESTORS="'self'"

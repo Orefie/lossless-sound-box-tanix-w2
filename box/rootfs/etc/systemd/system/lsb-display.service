@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Orefie
+[Unit]
+Description=LOSSLESS SOUND BOX — afficheur de façade (FD650)
+After=lyrionmusicserver.service time-sync.target
+Wants=lyrionmusicserver.service
+
+[Service]
+EnvironmentFile=-/etc/default/lsb-display
+ExecStart=/usr/bin/python3 /usr/local/lib/lsb/lsb-display.py
+Restart=always
+RestartSec=3
+Nice=10
+
+[Install]
+WantedBy=multi-user.target

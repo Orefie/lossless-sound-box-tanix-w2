@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Orefie
+[Unit]
+Description=LOSSLESS SOUND BOX — volume fixe de l'optique et du jack (premier démarrage)
+After=network.target lyrionmusicserver.service
+ConditionPathExists=!/var/lib/lsb/volume-regle
+
+[Service]
+ExecStart=/usr/bin/python3 /usr/local/lib/lsb/lsb-volume.py
+Restart=on-failure
+RestartSec=5
+StateDirectory=lsb
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6
+
+[Install]
+WantedBy=multi-user.target
