@@ -4,7 +4,7 @@
 
 - Page web : « l'ampli » au lieu de « Denon »
 - Réglages radio de la W1 téléchargés à la fabrication, plus dans le dépôt
-- Veille : horloge du convertisseur des touches à 94 kHz dans le BL30 (en RAM), contre le flot `key code 524` sur l'UART. **En essai** : à confirmer par une nuit entière et par le réveil au bouton du jack
+- Veille : horloge du convertisseur des touches à 94 kHz dans le BL30 (en RAM), contre le flot `key code 524` sur l'UART. Bon sur une nuit de veille de 10 h 15. Reste à vérifier : le réveil par le bouton du jack avec cette horloge
 
 ## LSB-1.4, 2026-12-30 : installée sur deux Tanix W2
 

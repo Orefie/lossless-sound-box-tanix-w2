@@ -14,7 +14,7 @@ Beaucoup de ces corrections s'appuient sur le travail d'autres personnes : voir 
 | La borne renouvelle ses clés pendant la nuit : liaison perdue | la box se lève, répond, puis se rendort seule | liaison gardée | [`lsb-veille`](../box/rootfs/usr/local/sbin/lsb-veille) |
 | Le Bluetooth ne dort jamais, même box endormie | deux défauts du micrologiciel `5a.30` corrigés | endormi 98 % du temps en veille | [`fabriquer.sh`](../micrologiciels/fabriquer.sh), [explications](https://github.com/Orefie/aml-w1-linux-6.x-mac80211/blob/linux-6.18/docs/W1_BT_FIRMWARE.md) |
 | Contrôleur USB perdu au réveil | réinitialisé à chaque reprise | plus d'erreur | [`uEnv.txt`](../box/rootfs/boot/uEnv.txt) |
-| **En essai** : le BL30 croit voir une touche appuyée 12 fois par seconde | convertisseur ralenti de 1,2 MHz à 94 kHz | plus de 2 h de silence au premier essai, nuit entière à confirmer | [`touches.py`](../box/bl30/touches.py) |
+| Le BL30 croit voir une touche appuyée 12 fois par seconde | convertisseur ralenti de 1,2 MHz à 94 kHz | aucun message pendant une nuit de 10 h 15 ; réveil par le bouton du jack pas encore vérifié avec cette horloge | [`touches.py`](../box/bl30/touches.py) |
 
 Le BL30 est le petit processeur qui veille quand la box dort. Nos corrections s'écrivent seulement dans sa mémoire vive : couper le courant les efface, et le programme de démarrage n'est jamais modifié.
 
