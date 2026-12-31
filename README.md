@@ -127,6 +127,7 @@ Un argument facultatif de la dernière commande, une clé SSH publique, ouvre un
 
 ## Dossiers
 
+- [`docs/MATERIEL.md`](docs/MATERIEL.md) : le matériel de la box, et à quoi sert chaque broche (GPIO)
 - `noyau/` : correctifs, configuration, compilation
 - `box/` : services, page web, installateur, description matérielle, pilotes S/PDIF et CEC
 - `micrologiciels/` : télécharge les fichiers d'Amlogic, applique nos modifications, contrôle les empreintes. Ces fichiers ne sont pas dans le dépôt
