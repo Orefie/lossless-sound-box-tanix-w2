@@ -319,7 +319,7 @@ Le processeur sait se laisser reprogrammer par USB, même quand le stockage ne c
 | Câble réseau (paquet magique) | contrôleur réseau, avec notre correction du BL30 |
 | Minuterie | horloge du processeur |
 | HDMI-CEC | `GPIOH_3`, prévu par le BL30, *pas essayé* |
-| Bouton du jack | entrée analogique n° 0, prévu par le BL30, *pas essayé* |
+| Bouton du jack | entrée analogique n° 0, avec notre correction du BL30 |
 
 ## Lire une broche soi-même
 

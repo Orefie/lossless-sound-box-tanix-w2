@@ -410,12 +410,12 @@ function render() {
     const w = S.bt.now;
     setText('title', w.title || w.device);
     setText('artist', w.artist || '');
-    setText('album', [w.source, w.device].filter(Boolean).join('  -  '));
+    setText('album', [w.source || w.album, w.device].filter(Boolean).join('  -  '));
     const dev = (S.bt.devices || []).find(d => d.mac === w.mac);
     renderFormat(`Bluetooth  ${dev ? dev.codec : ''}${w.bits > 0 ? `  ${w.bits} bits` : ''}`);
     renderProgress(w.position, w.duration, !w.duration);
-    renderMode(w.status === 'playing' || (!w.source && S.btRunning));
-    showCover('bt');
+    renderMode(w.status === 'playing' || (!w.source && !w.title && S.btRunning));
+    showCover(w.art ? `/bt/cover?px=640&k=${w.art}` : 'bt');
     if (st) renderVolume(st.volume);
     return;
   }

@@ -1,14 +1,14 @@
 #!/usr/bin/python3 -I
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 Orefie
-"""lsb-bl30 [--verif] : deux corrections dans la RAM du BL30. Reveil par le cable : ecoute de l'interruption 74
-(ETH_GMAC) pendant la veille. Touches : convertisseur a 94 kHz (essai contre le flot « key code 524 »). Perdu a la coupure du courant, repose a chaque demarrage.
+"""lsb-bl30 [--verif] : trois corrections dans la RAM du BL30. Reveil par le cable : ecoute de l'interruption 74
+(ETH_GMAC) pendant la veille. Touches : convertisseur a 94 kHz (contre le flot « key code 524 »), et bouton du jack reconnu pres de 0 V. Perdu a la coupure du courant, repose a chaque demarrage.
 N'ecrit que si le BL30 en memoire est exactement celui qui a ete etudie.
 Genere par box/bl30/generer.py depuis ecoute_cable.py et touches.py : ne pas modifier a la main."""
 import ctypes, hashlib, os, struct, sys
 BASE, D, F = 0xf7018000, 0xf7018400, 0xf7022ff0
-TROUS = [(4144097884, 8), (4144097920, 4), (0xf701a40a, 4)]
-EMPREINTE = "15816eb58918a51261b954d5e5fa20b98c2663b6428799e4d7a8d3a9b044c21b"
+TROUS = [(4144097884, 8), (4144097920, 4), (0xf701a40a, 4), (0xf7022eb8, 4)]
+EMPREINTE = "6f1cd6097e0f855eec1dc8c9c20e979d588af8d9f7bbf65000338b23253b9056"
 P = [
     (0xf7026000, "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
      "130101fe232e11001305a004efb03fcf9307a0002320f10023220100232401002326010013050100ef60bfc68320c1011301010267800000130101ff23261100ef605ff01305a00493052000376602f713060600efb07fb01305a004efb09fce9307000c2301f7001305a004efb09fc48320c1001301010167800000130101ff23261100ef603ff21305a004efb03fc71305a004efb07fb98320c1001301010167800000"),
@@ -18,6 +18,8 @@ P = [
      "6f70a05d"),
     (0xf701a40a, "93e73701",
      "93e7f70f"),
+    (0xf7022eb8, "5a000000",
+     "1e000000"),
 ]
 fd = os.open("/dev/mem", os.O_RDWR | os.O_SYNC)
 c = ctypes.CDLL(None, use_errno=True)

@@ -60,7 +60,7 @@ La bibliothèque, les radios, les favoris et la file d'attente sont gérés par 
 |---|---|---|
 | HDMI | **oui** | stéréo de 44,1 à 192 kHz, 24 bits, si « L'ampli ou la télé » règle le volume (choix fait à l'installation) |
 | Optique | **oui** | stéréo de 44,1 à 96 kHz, 24 bits ; au-delà, converti |
-| USB | **selon le DAC** | Edifier M60 : oui en 48 et 96 kHz, le reste est converti. Autre appareil : tout est converti en 48 kHz, 16 bits, sauf si on ajoute son réglage dans `/etc/squeezelite/usb.d/` |
+| USB | **selon le DAC** | ses fréquences et son format sont lus au branchement, le reste est converti. Edifier M60 : sans perte en 48 et 96 kHz. Autre appareil : sans perte avec le volume à 100 %. Réglage à la main possible dans `/etc/squeezelite/usb.d/` |
 | Jack | non | sortie analogique du convertisseur de la box, 96 kHz au plus |
 | Bluetooth (téléphone vers la box) | non | son compressé par le codec, aptX HD au mieux de nos essais |
 
@@ -89,7 +89,7 @@ Sur cette box, Linux démarrait, mais il manquait l'essentiel pour en faire un a
 | Wi-Fi qui se bloque sous la charge | jusqu'à 192 Mbit/s pendant une recherche de réseaux, sans blocage |
 | Son Bluetooth haché dès que le Wi-Fi 2,4 GHz travaille | 0 paquet perdu dans les mêmes essais |
 | Pas de sortie optique, pas de commande de l'ampli (CEC) | les deux marchent |
-| Bouton du jack illisible | il sert aux réglages et au mot de passe oublié |
+| Bouton du jack illisible | il réveille la box, et sert aux réglages et au mot de passe oublié |
 
 **Le détail, correction par correction, avec la mesure et le fichier : [docs/CORRECTIONS.md](docs/CORRECTIONS.md).** Le pilote Wi-Fi a son propre dépôt : [aml-w1-linux-6.x-mac80211](https://github.com/Orefie/aml-w1-linux-6.x-mac80211).
 

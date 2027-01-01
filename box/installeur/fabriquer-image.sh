@@ -147,7 +147,7 @@ verif "identité : LOSSLESS SOUND BOX, base Debian" 'grep -q "^PRETTY_NAME=\"LOS
 grep -v '^$' "$ICI/perso.txt" > motifs.txt
 grep -rIiE -l -f motifs.txt $R/etc $R/boot $R/usr/local $R/root $R/var/lib/squeezeboxserver/prefs $R/var/lib/NetworkManager $R/usr/lib/systemd/system 2>/dev/null | grep -v authorized_keys > suspects.txt || true
 # la signature de nos fichiers est voulue ; le même nom ailleurs est refusé
-while read -r f; do sed -E 's/(Copyright \(C\) [0-9]{4}|par) Orefie//' "$f" | grep -qiE -f motifs.txt && echo "$f"; done < suspects.txt > traces.txt || true
+while read -r f; do sed -E 's/(Copyright \(C\) [0-9]{4}(-[0-9]{4})?|par) Orefie//' "$f" | grep -qiE -f motifs.txt && echo "$f"; done < suspects.txt > traces.txt || true
 verif "aucune trace personnelle" '[ -s motifs.txt ] && [ ! -s traces.txt ]'; cat traces.txt
 df -h $R $R/boot | tail -2
 [ $faux = 0 ] || { echo "ARRÊT : image non livrée" >&2; exit 1; }

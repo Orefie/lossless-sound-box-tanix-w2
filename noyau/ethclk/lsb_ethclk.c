@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Orefie
 /* LSB : PLL du PHY Ethernet sur le quartz 24 MHz, seule horloge encore presente en veille profonde
  * (BL30 : "sysclk pll switch to 24M!"). Doc S905Y4 v0.7 : table 13-37 ETH_PLL_CTL0 (N 14:10, M 8:0,
- * sel_ref 23) et table 7-39 (porte xtal -> ETH_PLL, bit 10). 24 / 6 * 125 = 500 MHz, comme l'origine. */
+ * sel_ref 23) et table 7-39 (porte xtal -> ETH_PLL, bit 10). 24 / 6 * 125 = 500 MHz, comme l'origine.
+ * Charge par lsb-veille le temps de la veille seulement : inutile box eveillee, et soupconne de faire tomber la liaison. */
 #include <linux/module.h>
 #include <linux/of.h>
 #include <linux/io.h>

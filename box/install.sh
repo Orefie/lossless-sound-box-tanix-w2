@@ -451,7 +451,8 @@ lsb-role
 # Réglages propres à certaines enceintes USB (choisis par identifiant USB)
 install -d /etc/squeezelite/usb.d
 install -m 0644 "$HERE"/rootfs/etc/squeezelite/usb.d/*.conf /etc/squeezelite/usb.d/
-install -m 0755 "$HERE/rootfs/usr/local/lib/lsb/lsb-usb-dac.sh" /usr/local/lib/lsb/
+install -m 0755 "$HERE/rootfs/usr/local/lib/lsb/lsb-usb-dac.py" /usr/local/lib/lsb/
+rm -f /usr/local/lib/lsb/lsb-usb-dac.sh      # remplacé par lsb-usb-dac.py
 # DAC USB : branchement à chaud (nom de carte fixe, service lancé par udev)
 install -d /etc/systemd/system/squeezelite@usb.service.d
 install -m 0644 "$HERE/rootfs/etc/systemd/system/squeezelite@usb.service.d/hotplug.conf" /etc/systemd/system/squeezelite@usb.service.d/

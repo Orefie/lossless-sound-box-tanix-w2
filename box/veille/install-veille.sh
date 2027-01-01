@@ -61,7 +61,7 @@ fi
 if pose 0644 /etc/modprobe.d/lsb-veille.conf; then RET=10; fi
 # Démarrage du Wi-Fi et du Bluetooth : choisit le pilote selon le noyau
 if pose 0755 /usr/local/sbin/w1-wireless.sh; then RET=10; fi
-if pose 0644 /etc/modules-load.d/lsb-ethclk.conf; then RET=10; fi
+rm -f "$R/etc/modules-load.d/lsb-ethclk.conf"   # chargé par lsb-veille, le temps de la veille
 if pose 0755 /usr/local/sbin/lsb-bl30; then RET=10; fi
 if pose 0644 /etc/systemd/system/lsb-bl30.service; then RET=10; fi
 pose 0755 /usr/local/sbin/lsb-veille || true

@@ -1,10 +1,15 @@
 # Versions de l'image
 
-## À venir, pas encore fabriqué
+## À venir : fabriquée le 2027-01-01, pas encore installée
 
 - Page web : « l'ampli » au lieu de « Denon »
 - Réglages radio de la W1 téléchargés à la fabrication, plus dans le dépôt
-- Veille : horloge du convertisseur des touches à 94 kHz dans le BL30 (en RAM), contre le flot `key code 524` sur l'UART. Bon sur une nuit de veille de 10 h 15. Reste à vérifier : le réveil par le bouton du jack avec cette horloge
+- Veille : horloge du convertisseur des touches à 94 kHz dans le BL30 (en RAM), contre le flot `key code 524` sur l'UART. Bon sur une nuit de veille de 10 h 15
+- Veille : le bouton du jack réveille la box. Reste à vérifier : une nuit sans réveil tout seul
+- Port réseau : horloge d'origine box éveillée, quartz pendant la veille seulement. Reste à vérifier : plus de coupures sur la durée
+- DAC USB : fréquences et format lus au branchement. Reste à essayer : un DAC à 44,1 kHz
+- Titre et pochette d'un Echo en Bluetooth, donnés par Home Assistant (intégration 1.1.4)
+- `lsb-veille` nomme le réveil par le bouton et par la puce radio
 
 ## LSB-1.4, 2026-12-30 : installée sur deux Tanix W2
 

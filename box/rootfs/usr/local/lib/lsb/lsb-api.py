@@ -8,8 +8,9 @@ liste FERMÉE d'actions, protégées par une clé (en-tête X-LSB-Key) commune �
 box (/etc/lsb/api.key) et à l'écran (facade/main/box_key.h, hors dépôt).
 
   GET  /bt   -> {"pairing": s, "devices": [{mac, name, connected, playing, codec}],
-                 "now": null | {mac, device, source, title, artist, status,
-                                position, duration, bits},
+                 "now": null | {mac, device, source, title, artist, album, status,
+                                position, duration, bits,
+                                art},     (change avec la pochette ; "" : aucune)
                  "output": sortie du son Bluetooth (MAC du lecteur LMS),
                  "source": "bt" | "lms" (choisie ; sur "lms", radio Bluetooth éteinte),
                  "switch": null | "bt" | "lms" (bascule en cours),
@@ -19,7 +20,12 @@ box (/etc/lsb/api.key) et à l'écran (facade/main/box_key.h, hors dépôt).
                  use_bt : "mac" de l'appareil voulu, sinon le dernier choisi)
              <- {"action": "disconnect" | "forget" | "play" | "pause" | "next"
                            | "previous", "mac": "AA:BB:..."}
+             <- {"action": "media", "mac", "title", "artist", "album", "image" (http),
+                 "state": "playing" | "paused", "position", "duration"}   (Home Assistant :
+                 morceau d'un appareil qui n'annonce rien, comme l'Echo ; "title" vide :
+                 oublié ; à répéter, gardé EXT_SECS)
              -> même réponse que GET
+  GET  /bt/cover?px=640 -> image/jpeg de la pochette en cours ; 404 si aucune
   GET  /system -> {temp, uptime, mem_used, mem_total, disk_free, disk_total,
                    wifi, lms, os, kernel,   (°C, s, Mo, dBm ; null si inconnu)
                    wake_macs}               (adresses à réveiller par paquet magique)
@@ -162,6 +168,7 @@ LOGO_RETRY = 24 * 3600            # logo introuvable : nouvel essai le lendemain
 API_LOCK = threading.Lock()         # routes D-Bus / Bluetooth : une à la fois
 RADIO_LOCK = threading.Lock()       # modifications des favoris
 FOUND_LOGOS = {}                    # dernière recherche : adresse -> logo
+EXT_SECS = 180                      # morceau donné par Home Assistant : oublié sans nouvelles
 
 
 class BadRequest(Exception):
@@ -210,6 +217,71 @@ def seconds(ms):
     return ms // 1000 if ms < 0xffffffff else 0      # 0xffffffff = inconnu
 
 
+class External:
+    """Morceau donné par Home Assistant, pour un appareil qui n'annonce rien (Echo)."""
+
+    def __init__(self):
+        self.now = None         # remplacé en bloc : lu sans verrou par bt_cover()
+        self.jpg = (None, b'')  # dernière pochette préparée : ((adresse, taille), image)
+
+    def set(self, req):
+        mac = text(req, 'mac', 17)
+        new = {k: text(req, k, n) for k, n in
+               (('title', 300), ('artist', 300), ('album', 300), ('image', 1000))}
+        new['state'] = req.get('state')
+        for k in ('position', 'duration'):
+            new[k] = req.get(k, 0)
+            if type(new[k]) not in (int, float) or not 0 <= new[k] < 1e6:
+                raise BadRequest(f'{k} invalide')
+        if new['title'] and new['state'] not in ('playing', 'paused'):
+            raise BadRequest('état invalide')
+        if new['image'] and not new['image'].startswith(('http://', 'https://')):
+            raise BadRequest('image invalide')
+        if mac not in paired(objects('org.bluez', '/')):
+            raise BadRequest('appareil inconnu')
+        self.now = {**new, 'mac': mac, 'at': time.monotonic()} if new['title'] else None
+
+    def get(self, mac=None):
+        """Morceau encore valable, de cet appareil (None : n'importe lequel)."""
+        now = self.now
+        if now and time.monotonic() - now['at'] < EXT_SECS and mac in (None, now['mac']):
+            return now
+        return None
+
+    def assume(self, mac, action):
+        """Ordre envoyé à l'appareil : état montré tout de suite, Home Assistant confirmera."""
+        now, state = self.get(mac), {'play': 'playing', 'pause': 'paused'}.get(action)
+        if now and state and state != now['state']:
+            self.now = {**now, 'state': state, 'position': self.position(now), 'at': time.monotonic()}
+
+    @staticmethod
+    def position(ext):
+        pos = ext['position'] + (time.monotonic() - ext['at'] if ext['state'] == 'playing' else 0)
+        return min(pos, ext['duration']) if ext['duration'] else pos
+
+    def fill(self, now):
+        """Complète ce que l'appareil a annoncé ; rien à faire s'il donne un titre."""
+        ext = None if now['title'] else self.get(now['mac'])
+        if not ext:
+            return
+        now.update(title=ext['title'], artist=ext['artist'], album=ext['album'],
+                   status=ext['state'], position=int(self.position(ext)), duration=int(ext['duration']),
+                   art=hashlib.sha1(ext['image'].encode()).hexdigest()[:8] if ext['image'] else '')
+
+    def cover(self, px):
+        """Pochette en JPEG px x px ; None si aucune, exception si illisible (à réessayer)."""
+        ext = self.get()
+        if not ext or not ext['image']:
+            return None
+        key = (ext['image'], max(32, min(640, px)))
+        if self.jpg[0] != key:
+            self.jpg = (key, to_jpeg(fetch_image(key[0], 4), key[1], key[1]))
+        return self.jpg[1]
+
+
+EXTERNAL = External()
+
+
 def bt_status():
     chosen = os.path.exists(BT_SOURCE)      # source LSB : un appareil qui joue est muet
     streams = {}
@@ -234,10 +306,12 @@ def bt_status():
                    'source': str(media.get('Name', '')).replace('\u00a0', ' '),
                    'title': str(track.get('Title', '')),
                    'artist': str(track.get('Artist', '')),
+                   'album': str(track.get('Album', '')),
                    'status': str(media.get('Status', '')),
                    'position': seconds(media.get('Position', 0)),
                    'duration': seconds(track.get('Duration', 0)),
-                   'bits': bits}
+                   'bits': bits, 'art': ''}
+            EXTERNAL.fill(now)
         devs.append({'mac': mac, 'name': str(p.get('Alias', mac)),
                      'connected': bool(p.get('Connected')),
                      'playing': playing, 'codec': codec})
@@ -419,6 +493,8 @@ def bt_enabled():
 
 def bt_action(req):
     action = req.get('action')
+    if action == 'media':
+        return EXTERNAL.set(req)        # à chaque morceau : pas de ligne au journal
     if action in ('pair', 'use_bt') and not bt_enabled():
         raise BadRequest('Bluetooth coupé dans les Paramètres')
     if action == 'pair':
@@ -445,6 +521,7 @@ def bt_action(req):
                 raise BadRequest('appareil sans commande de lecture')
             getattr(dbus.Interface(bus.get_object('org.bluez', player), MEDIA),
                     action.capitalize())(timeout=3)
+            EXTERNAL.assume(req['mac'], action)
         else:
             dbus.Interface(bus.get_object('org.bluez', ADAPTER),
                            'org.bluez.Adapter1').RemoveDevice(dev[0], timeout=3)
@@ -984,7 +1061,7 @@ ROUTES = {'/output': (output_status, output_action),
           '/fav': (fav_status, fav_action)}
 NO_LOCK = {'/radio', '/fav'}        # pas de D-Bus : sans attendre les autres routes
 API_PATHS = set(ROUTES) | {'/radio/search', '/radio/logo', '/radio/cover', '/radio/now',
-                            '/pair', '/clients',
+                            '/bt/cover', '/pair', '/clients',
                             '/admin', '/settings', '/config', '/backup'}
 CLIENTS = lsb_clients.Clients()
 
@@ -1086,7 +1163,8 @@ class Handler(BaseHTTPRequestHandler):
             if role == 'phone':
                 return self.reply(403, {'error': 'réservé à l\'écran'})
             return self.handle_route(url.path, act, clients_status, clients_action)
-        if not act and url.path in ('/radio/search', '/radio/logo', '/radio/cover', '/radio/now'):
+        if not act and url.path in ('/radio/search', '/radio/logo', '/radio/cover', '/radio/now',
+                                    '/bt/cover'):
             return self.handle_radio(url.path, query)
         if url.path not in ROUTES or url.query:
             return self.reply(404, {'error': 'inconnu'})
@@ -1215,6 +1293,10 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if path == '/radio/search':
                 return self.reply(200, radio_search(query.get('q', '')))
+            if path == '/bt/cover':
+                jpg = EXTERNAL.cover(int(query.get('px', '640')))
+                return self.send(200, jpg, 'image/jpeg') if jpg else \
+                    self.reply(404, {'error': 'pas de pochette'})
             if path in ('/radio/cover', '/radio/now'):
                 player = query.get('player', '')
                 if not re.fullmatch(r'[0-9a-f]{2}(:[0-9a-f]{2}){5}', player):
