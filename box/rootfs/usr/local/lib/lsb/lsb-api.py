@@ -93,6 +93,7 @@ les autres routes (D-Bus, Bluetooth) restent traitées une à une.
 """
 import hashlib
 import hmac
+import html
 import io
 import json
 import os
@@ -133,6 +134,21 @@ MIME = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=ut
         '.png': 'image/png', '.jpg': 'image/jpeg', '.ico': 'image/x-icon',
         '.woff2': 'font/woff2', '.ttf': 'font/ttf'}
 LMS_URL = lsb_box.LMS_URL
+
+
+def signed(path, body):
+    """Nom de la box dans le titre des pages et dans l'appli installée : sans lui, Chrome
+    montre deux box sous le même nom. « LSB » est le nom par défaut : rien à changer."""
+    name, full = lsb_box.NOM, f'{lsb_box.NOM} – LOSSLESS SOUND BOX'
+    if name == 'LSB':
+        return body
+    if path.endswith('.html'):
+        return body.replace(b'<title>LOSSLESS SOUND BOX', f'<title>{html.escape(full)}'.encode(), 1)
+    if path.endswith('.webmanifest'):
+        # « id » inchangé : les applis déjà installées restent les mêmes
+        return json.dumps({**json.loads(body), 'name': full, 'short_name': name}, ensure_ascii=False).encode()
+    return body
+
 LMS_GET = ('/music/', '/imageproxy/')      # images (pochettes, logos)
 LMS_MAX = 8 * 1024 * 1024
 VEILLE = '/usr/local/sbin/lsb-veille'
@@ -1267,7 +1283,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if path == '/':
                 with open(os.path.join(WEB_DIR, 'setup.html'), 'rb') as f:
-                    return self.send(200, f.read(), MIME['.html'], cache='no-cache')
+                    return self.send(200, signed('setup.html', f.read()), MIME['.html'], cache='no-cache')
             with open(TLS_CA, 'rb') as f:
                 return self.send(200, f.read(), 'application/x-x509-ca-cert')
         except OSError:
@@ -1285,6 +1301,7 @@ class Handler(BaseHTTPRequestHandler):
         except OSError:
             return self.reply(404, {'error': 'inconnu'})
         ext = os.path.splitext(full)[1]
+        body = signed(full, body)
         # polices : ne changent jamais ; le reste : relu à chaque ouverture
         self.send(200, body, MIME.get(ext, 'application/octet-stream'),
                   cache='max-age=2592000' if ext == '.ttf' else 'no-cache')

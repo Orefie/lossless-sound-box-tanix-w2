@@ -10,8 +10,9 @@
 set -euo pipefail
 ICI=$(cd "$(dirname "$0")" && pwd); PROJET=$(cd "$ICI/../.." && pwd)
 CLE=${1:-}
+VERSION=1.4.1                          # de l'image ; le noyau a la sienne
 NOYAU=LSB-1.4; NOYAU_K=6.18.71-$NOYAU
-SORTIE=$PROJET/images/LOSSLESS-SOUND-BOX-${NOYAU#LSB-}.img.xz; mkdir -p "$PROJET/images"
+SORTIE=$PROJET/images/LOSSLESS-SOUND-BOX-$VERSION.img.xz; mkdir -p "$PROJET/images"
 . /etc/os-release
 [ "${WSL_DISTRO_NAME:-}" = lsb-image ] && [ "$(id -u)" = 0 ] || { echo "à lancer dans la WSL lsb-image" >&2; exit 1; }
 # espace de montage à part : rien ne reste monté, même après une erreur
@@ -57,7 +58,7 @@ sed "/^setenv start_emmc_autoscript /s/mmc 1 1020000/mmc 1:4 1020000/" "$ICI/dem
 mkimage -C none -A arm -T script -d $R/boot/aml_autoscript.cmd $R/boot/aml_autoscript > /dev/null
 echo lsb-installation > $R/etc/hostname
 # Identité. ID et VERSION_CODENAME restent ceux de Debian : apt et LMS les lisent. Détourné : base-files ne l'écrasera pas
-NOM="LOSSLESS SOUND BOX ${NOYAU#LSB-}"
+NOM="LOSSLESS SOUND BOX $VERSION"
 chroot $R dpkg-divert --quiet --local --rename --add /etc/os-release
 sed -E "s/^PRETTY_NAME=.*/PRETTY_NAME=\"$NOM (Debian 13)\"/" $R/usr/lib/os-release > $R/etc/os-release
 printf '%s, par Orefie (Debian 13) \\n \\l\n\n' "$NOM" > $R/etc/issue

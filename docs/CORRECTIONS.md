@@ -10,12 +10,12 @@ Beaucoup de ces corrections s'appuient sur le travail d'autres personnes : voir 
 |---|---|---|---|
 | Puce Wi-Fi figée en veille : son horloge de 32 kHz vient d'une PLL qui s'arrête | horloge tirée du quartz | puce vivante au réveil | [`0010-pwm`](../noyau/correctifs/0010-pwm-meson-32.768-kHz-Wi-Fi-clock-from-the-crystal.patch) |
 | Aucun réveil par le Wi-Fi | micrologiciel modifié : reconnaît le paquet magique et réveille la box | nuit de 8 h 33, réveil en 1,4 s | [`fabriquer.sh`](../micrologiciels/fabriquer.sh), [explications](https://github.com/Orefie/aml-w1-linux-6.x-mac80211/blob/linux-6.18/docs/W1_WOWLAN_FIRMWARE.md) |
-| Aucun réveil par le câble | port réseau mis sur le quartz le temps de la veille, et interruption écoutée par le BL30. Box éveillée, le port garde son horloge d'origine : sur le quartz, la liaison tombait environ 7 fois par heure, sur la seule box essayée au câble | réveil bon ; 0 coupure en 21 min depuis, à confirmer sur la durée | [`lsb_ethclk`](../noyau/ethclk/lsb_ethclk.c), [`ecoute_cable.py`](../box/bl30/ecoute_cable.py) |
+| Aucun réveil par le câble | port réseau mis sur le quartz le temps de la veille, et interruption écoutée par le BL30. Box éveillée, le port garde son horloge d'origine : sur le quartz, la liaison tombait environ 7 fois par heure, sur la seule box essayée au câble | test OK | [`lsb_ethclk`](../noyau/ethclk/lsb_ethclk.c), [`ecoute_cable.py`](../box/bl30/ecoute_cable.py) |
 | La borne renouvelle ses clés pendant la nuit : liaison perdue | la box se lève, répond, puis se rendort seule | liaison gardée | [`lsb-veille`](../box/rootfs/usr/local/sbin/lsb-veille) |
 | Le Bluetooth ne dort jamais, même box endormie | deux défauts du micrologiciel `5a.30` corrigés | endormi 98 % du temps en veille | [`fabriquer.sh`](../micrologiciels/fabriquer.sh), [explications](https://github.com/Orefie/aml-w1-linux-6.x-mac80211/blob/linux-6.18/docs/W1_BT_FIRMWARE.md) |
 | Contrôleur USB perdu au réveil | réinitialisé à chaque reprise | plus d'erreur | [`uEnv.txt`](../box/rootfs/boot/uEnv.txt) |
 | Le BL30 croit voir une touche appuyée 12 fois par seconde | convertisseur ralenti de 1,2 MHz à 94 kHz | aucun message pendant une nuit de 10 h 15 | [`touches.py`](../box/bl30/touches.py) |
-| Le bouton du jack ne réveille pas la box | appuyé, il donne presque 0 V, et le BL30 attendait plus : valeur attendue abaissée | réveil bon ; nuit de veille pas encore faite | [`touches.py`](../box/bl30/touches.py) |
+| Le bouton du jack ne réveille pas la box | appuyé, il donne presque 0 V, et le BL30 attendait plus : valeur attendue abaissée | test OK | [`touches.py`](../box/bl30/touches.py) |
 
 Le BL30 est le petit processeur qui veille quand la box dort. Nos corrections s'écrivent seulement dans sa mémoire vive : couper le courant les efface, et le programme de démarrage n'est jamais modifié.
 
@@ -74,4 +74,4 @@ Et dans le noyau :
 
 - Puissance Wi-Fi à 20 dBm, probablement une limite du pilote.
 - Câble débranché en pleine lecture : le NAS peut rester muet 3 minutes, puis revient seul.
-- Optique, jack et commande de l'ampli : essayés avec nos versions précédentes, pas encore avec la 1.4.
+- Optique et jack : essayés avec nos versions précédentes, pas encore avec la 1.4.

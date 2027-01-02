@@ -46,7 +46,7 @@ PARAM = {'connexion': 'login', 'motdepasse': 'change', 'nas': 'p-musique'}
 ETAPES = [
     ('Préparer la clé', [], [
         'Prendre une clé USB d\'au moins 8 Go. **Tout son contenu sera effacé.**',
-        'Écrire `LOSSLESS-SOUND-BOX-1.4.img.xz` dessus avec balenaEtcher ou Rufus (mode image DD), sans le décompresser.',
+        'Écrire `LOSSLESS-SOUND-BOX-1.4.1.img.xz` dessus avec balenaEtcher ou Rufus (mode image DD), sans le décompresser.',
         'Si Windows propose de formater la clé, répondre **Annuler**.']),
     ('Démarrer sur la clé', [], [
         'Débrancher la box. Brancher la clé, le **câble réseau**, et un écran si possible.',
@@ -143,7 +143,7 @@ table { border-collapse: collapse; width: 100%%; } td { border-bottom: 1px solid
 
 def assembler():
     md = ['# Installer LOSSLESS SOUND BOX', '', 'Pour box TV Tanix W2 (Amlogic S905W2, Wi-Fi W1).', '']
-    h = ['<h1>Installer LOSSLESS SOUND BOX</h1><p class="s">Tanix W2 (Amlogic S905W2, Wi-Fi W1) · image 1.4 · par Orefie</p>']
+    h = ['<h1>Installer LOSSLESS SOUND BOX</h1><p class="s">Tanix W2 (Amlogic S905W2, Wi-Fi W1) · image 1.4.1 · par Orefie</p>']
     for i, (titre, images, lignes) in enumerate(ETAPES, 1):
         md += [f'## {i}. {titre}', '', *(f'- {l}' for l in lignes), '']
         if images:

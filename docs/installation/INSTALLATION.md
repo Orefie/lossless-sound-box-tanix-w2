@@ -5,7 +5,7 @@ Pour box TV Tanix W2 (Amlogic S905W2, Wi-Fi W1).
 ## 1. Préparer la clé
 
 - Prendre une clé USB d'au moins 8 Go. **Tout son contenu sera effacé.**
-- Écrire `LOSSLESS-SOUND-BOX-1.4.img.xz` dessus avec balenaEtcher ou Rufus (mode image DD), sans le décompresser.
+- Écrire `LOSSLESS-SOUND-BOX-1.4.1.img.xz` dessus avec balenaEtcher ou Rufus (mode image DD), sans le décompresser.
 - Si Windows propose de formater la clé, répondre **Annuler**.
 
 ## 2. Démarrer sur la clé
